@@ -150,7 +150,7 @@ export default function ErpDashboardPage() {
       { id: "employees", label: "Employees", icon: "♙" },
       {
         id: "custody",
-        label: "Custody & expenses",
+        label: "Custody & Expenses",
         icon: "▤",
         count: stats.pendingCustody,
       },
