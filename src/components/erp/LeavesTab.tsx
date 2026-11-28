@@ -44,6 +44,7 @@ export default function LeavesTab({
     const [leaveEndDate, setLeaveEndDate] = useState("");
     const [leaveReason, setLeaveReason] = useState("");
 
+    
     useEffect(() => {
         const today = new Date().toISOString().slice(0, 10);
         setLeaveStartDate((prev) => prev || today);
