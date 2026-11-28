@@ -1,0 +1,244 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import {
+    EmployeeItem,
+    EmptyState,
+    Field,
+    LeaveItem,
+    Panel,
+    StatusBadge,
+    TableActions,
+    dateLabel,
+    inputClass,
+    primaryBtnClass,
+} from "./types";
+
+interface LeavesTabProps {
+    leaveList: LeaveItem[];
+    employees: EmployeeItem[];
+    showForm: boolean;
+    setShowForm: React.Dispatch<React.SetStateAction<boolean>>;
+    onPostForm: (
+        url: string,
+        body: unknown,
+        success: string,
+        reset: () => void
+    ) => Promise<void>;
+    onPatchStatus: (url: string, status: string, success: string) => Promise<void>;
+}
+
+export default function LeavesTab({
+    leaveList,
+    employees,
+    showForm,
+    setShowForm,
+    onPostForm,
+    onPatchStatus,
+}: LeavesTabProps) {
+    const [leaveEmployeeId, setLeaveEmployeeId] = useState(
+        employees[0]?.id ?? ""
+    );
+    const [leaveType, setLeaveType] = useState("ANNUAL");
+    const [leaveStartDate, setLeaveStartDate] = useState("");
+    const [leaveEndDate, setLeaveEndDate] = useState("");
+    const [leaveReason, setLeaveReason] = useState("");
+
+    useEffect(() => {
+        const today = new Date().toISOString().slice(0, 10);
+        setLeaveStartDate((prev) => prev || today);
+        setLeaveEndDate((prev) => prev || today);
+    }, []);
+
+    useEffect(() => {
+        if (!leaveEmployeeId && employees.length > 0) {
+            setLeaveEmployeeId(employees[0].id);
+        }
+    }, [employees, leaveEmployeeId]);
+
+    return (
+        <div className="grid gap-6 xl:grid-cols-3">
+            {showForm && (
+                <div className="animate-drawer-slide">
+                    <Panel
+                        title="New leave request"
+                        subtitle="Submit time away from work"
+                    >
+                        <form
+                            className="space-y-4"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                onPostForm(
+                                    "/api/leaves",
+                                    {
+                                        employeeId: leaveEmployeeId,
+                                        type: leaveType,
+                                        startDate: leaveStartDate,
+                                        endDate: leaveEndDate,
+                                        reason: leaveReason,
+                                    },
+                                    "Leave request submitted.",
+                                    () => {
+                                        setLeaveReason("");
+                                    }
+                                );
+                            }}
+                        >
+                            <Field label="Employee">
+                                <select
+                                    required
+                                    className={inputClass}
+                                    value={leaveEmployeeId}
+                                    onChange={(e) => setLeaveEmployeeId(e.target.value)}
+                                >
+                                    <option value="">Select employee</option>
+                                    {employees.map((e) => (
+                                        <option key={e.id} value={e.id}>
+                                            {e.fullName} ({e.employeeCode})
+                                        </option>
+                                    ))}
+                                </select>
+                            </Field>
+                            <Field label="Leave type">
+                                <select
+                                    className={inputClass}
+                                    value={leaveType}
+                                    onChange={(e) => setLeaveType(e.target.value)}
+                                >
+                                    <option value="ANNUAL">ANNUAL</option>
+                                    <option value="SICK">SICK</option>
+                                    <option value="EMERGENCY">EMERGENCY</option>
+                                    <option value="UNPAID">UNPAID</option>
+                                </select>
+                            </Field>
+                            <div className="grid grid-cols-2 gap-3">
+                                <Field label="Start date">
+                                    <input
+                                        required
+                                        type="date"
+                                        className={inputClass}
+                                        value={leaveStartDate}
+                                        onChange={(e) => setLeaveStartDate(e.target.value)}
+                                    />
+                                </Field>
+                                <Field label="End date">
+                                    <input
+                                        required
+                                        type="date"
+                                        className={inputClass}
+                                        value={leaveEndDate}
+                                        onChange={(e) => setLeaveEndDate(e.target.value)}
+                                    />
+                                </Field>
+                            </div>
+                            <Field label="Reason">
+                                <textarea
+                                    required
+                                    rows={3}
+                                    className={inputClass}
+                                    value={leaveReason}
+                                    onChange={(e) => setLeaveReason(e.target.value)}
+                                    placeholder="Reason for leave request"
+                                />
+                            </Field>
+                            <button type="submit" className={`w-full ${primaryBtnClass}`}>
+                                Submit leave request
+                            </button>
+                        </form>
+                    </Panel>
+                </div>
+            )}
+
+            <div className={showForm ? "xl:col-span-2" : "xl:col-span-3"}>
+                <Panel
+                    title="Leave requests"
+                    subtitle={`${leaveList.length} requests`}
+                    action={
+                        <button
+                            type="button"
+                            onClick={() => setShowForm((prev) => !prev)}
+                            className={primaryBtnClass}
+                        >
+                            {showForm ? "Close form" : "+ New"}
+                        </button>
+                    }
+                >
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[700px] text-left text-sm">
+                            <thead>
+                                <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
+                                    <th className="pb-3">Employee / reason</th>
+                                    <th className="pb-3">Type</th>
+                                    <th className="pb-3">Dates</th>
+                                    <th className="pb-3">Status</th>
+                                    <th className="pb-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {leaveList.map((x) => (
+                                    <tr
+                                        key={x.id}
+                                        className="transition-colors duration-150 hover:bg-teal-50/35"
+                                    >
+                                        <td className="py-3.5">
+                                            <p className="font-semibold text-slate-800">
+                                                {x.employee?.fullName || x.employeeId}
+                                            </p>
+                                            <p className="text-xs text-slate-400">{x.reason}</p>
+                                        </td>
+                                        <td className="py-3.5">
+                                            <span className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">
+                                                {x.type}
+                                            </span>
+                                        </td>
+                                        <td className="py-3.5 text-slate-600">
+                                            {dateLabel(x.startDate)} → {dateLabel(x.endDate)} (
+                                            {x.totalDays}d)
+                                        </td>
+                                        <td className="py-3.5">
+                                            <StatusBadge status={x.status} />
+                                        </td>
+                                        <td className="py-3.5">
+                                            {x.status === "PENDING" ? (
+                                                <TableActions
+                                                    approve={() =>
+                                                        onPatchStatus(
+                                                            `/api/leaves/${x.id}`,
+                                                            "APPROVED",
+                                                            "Leave approved."
+                                                        )
+                                                    }
+                                                    reject={() =>
+                                                        onPatchStatus(
+                                                            `/api/leaves/${x.id}`,
+                                                            "REJECTED",
+                                                            "Leave rejected."
+                                                        )
+                                                    }
+                                                />
+                                            ) : (
+                                                <span className="block text-right text-xs text-slate-400">
+                                                    —
+                                                </span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                                {!leaveList.length && (
+                                    <tr>
+                                        <td colSpan={5}>
+                                            <EmptyState
+                                                title="No leave requests"
+                                                detail="Submitted leave requests will appear here."
+                                            />
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </Panel>
+            </div>
+        </div>
+    );
+}

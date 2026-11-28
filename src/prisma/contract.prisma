@@ -1,0 +1,129 @@
+// use prisma-8
+
+enum Role {
+  EMPLOYEE
+  MANAGER
+  ACCOUNTANT
+  ADMIN
+}
+
+enum CustodyType {
+  DEPOSIT
+  SETTLEMENT
+  RETURN
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  UNPAID
+  EMERGENCY
+}
+
+model Employee {
+  id                 String        @id
+  employeeCode       String        @unique
+  fullName           String
+  email              String        @unique
+  passwordHash       String
+  role               Role          @default(EMPLOYEE)
+
+  nationality        String
+  iqamaOrNationalId  String        @unique
+  idExpiryDate       DateTime
+  jobTitle           String
+  department         String
+  iban               String
+
+  basicSalary        Decimal(precision: 10, scale: 2)
+  housingAllowance   Decimal(precision: 10, scale: 2)
+  transportAllowance Decimal(precision: 10, scale: 2)
+  joinDate           DateTime
+  isActive           Boolean       @default(true)
+
+  custodyEntries     CustodyTransaction[]
+  overtimeLogs       OvertimeLog[]
+  leaveRequests      LeaveRequest[]
+  payrollRecords     PayrollRecord[]
+
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @onCreate(now()) @onUpdate(now())
+}
+
+model CustodyTransaction {
+  id              String         @id
+  employeeId      String
+  employee        Employee       @relation(fields: [employeeId], references: [id])
+
+  type            CustodyType
+  amount          Decimal(precision: 10, scale: 2)
+  vatAmount       Decimal(precision: 10, scale: 2) @default(0)
+  supplierName    String?
+  supplierTin     String?
+  description     String
+  receiptUrl      String?
+
+  status          ApprovalStatus @default(PENDING)
+  reviewedBy      String?
+  rejectionReason String?
+
+  transactionDate DateTime       @default(now())
+  createdAt       DateTime       @default(now())
+}
+
+model OvertimeLog {
+  id            String         @id
+  employeeId    String
+  employee      Employee       @relation(fields: [employeeId], references: [id])
+
+  date          DateTime
+  hours         Decimal(precision: 4, scale: 2)
+  calculatedPay Decimal(precision: 10, scale: 2)
+  reason        String
+  status        ApprovalStatus @default(PENDING)
+  approvedBy    String?
+
+  createdAt     DateTime       @default(now())
+}
+
+model LeaveRequest {
+  id         String         @id
+  employeeId String
+  employee   Employee       @relation(fields: [employeeId], references: [id])
+
+  type       LeaveType
+  startDate  DateTime
+  endDate    DateTime
+  totalDays  Int
+  reason     String?
+  status     ApprovalStatus @default(PENDING)
+  approvedBy String?
+
+  createdAt  DateTime       @default(now())
+}
+
+model PayrollRecord {
+  id              String        @id
+  employeeId      String
+  employee        Employee      @relation(fields: [employeeId], references: [id])
+
+  month           Int
+  year            Int
+  basicSalary     Decimal(precision: 10, scale: 2)
+  allowances      Decimal(precision: 10, scale: 2)
+  overtimePay     Decimal(precision: 10, scale: 2)
+  gosiDeduction   Decimal(precision: 10, scale: 2)
+  otherDeductions Decimal(precision: 10, scale: 2) @default(0)
+  netSalary       Decimal(precision: 10, scale: 2)
+  isPaid          Boolean       @default(false)
+
+  createdAt       DateTime      @default(now())
+
+  @@unique([employeeId, month, year])
+}
