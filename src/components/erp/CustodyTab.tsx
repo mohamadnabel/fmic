@@ -170,29 +170,73 @@ export default function CustodyTab({
         reader.readAsDataURL(file);
     }
 
+    function renderRowActions(x: CustodyItem, isDeposit: boolean) {
+        return (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+                {isDeposit && (
+                    <button
+                        type="button"
+                        onClick={() => openInvoiceModal(x)}
+                        className="cursor-pointer rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-800 transition-colors hover:bg-teal-100"
+                    >
+                        + Add invoice
+                    </button>
+                )}
+                {x.status === "PENDING" ? (
+                    <TableActions
+                        approve={() =>
+                            onPatchStatus(
+                                `/api/custody/${x.id}`,
+                                "APPROVED",
+                                "Custody approved."
+                            )
+                        }
+                        reject={() =>
+                            onPatchStatus(
+                                `/api/custody/${x.id}`,
+                                "REJECTED",
+                                "Custody rejected."
+                            )
+                        }
+                    />
+                ) : x.status === "APPROVED" ? (
+                    <TableActions
+                        settle={() =>
+                            onPatchStatus(
+                                `/api/custody/${x.id}`,
+                                "SETTLED",
+                                "Custody settled."
+                            )
+                        }
+                    />
+                ) : null}
+            </div>
+        );
+    }
+
     const summaryCount = employeeCustodySummary.length;
     const summaryCardWidthClass =
         summaryCount === 1
             ? "w-full shrink-0"
             : summaryCount === 2
-                ? "w-[85%] shrink-0 sm:w-[calc(50%-0.5rem)]"
+                ? "w-[90%] max-w-[340px] shrink-0 sm:max-w-none sm:w-[calc(50%-0.5rem)]"
                 : summaryCount === 3
-                    ? "w-[85%] shrink-0 sm:w-[calc(50%-0.5rem)] xl:w-[calc((100%-2rem)/3)]"
-                    : "w-[85%] shrink-0 sm:w-[calc(50%-0.5rem)] xl:w-[calc((100%-3rem)/4)]";
+                    ? "w-[90%] max-w-[340px] shrink-0 sm:max-w-none sm:w-[calc(50%-0.5rem)] xl:w-[calc((100%-2rem)/3)]"
+                    : "w-[90%] max-w-[340px] shrink-0 sm:max-w-none sm:w-[calc(50%-0.5rem)] xl:w-[calc((100%-3rem)/4)]";
 
     return (
-        <div className="space-y-6">
-            {/* Per-Employee Single-Row Custody Summary */}
+        <div className="space-y-4 sm:space-y-6">
+            {/* Per-Employee Custody Summary */}
             {summaryCount > 0 && (
-                <div className="flex gap-4 overflow-x-auto pb-2">
+                <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2 sm:mx-0 sm:gap-4 sm:px-0">
                     {employeeCustodySummary.map((emp) => {
                         const ownerOwes = emp.remaining < 0;
                         return (
                             <div
                                 key={emp.employeeId}
-                                className={`${summaryCardWidthClass} rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition-all duration-200 hover:border-teal-200 hover:shadow-md`}
+                                className={`${summaryCardWidthClass} rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition-all duration-200 hover:border-teal-200 hover:shadow-md sm:p-5`}
                             >
-                                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                                     <div className="flex min-w-0 items-center gap-2.5">
                                         <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teal-50 text-xs font-bold text-teal-800">
                                             {initials(emp.employeeName)}
@@ -209,7 +253,7 @@ export default function CustodyTab({
                                         </div>
                                     </div>
                                     <span
-                                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${ownerOwes
+                                        className={`max-w-full truncate rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${ownerOwes
                                             ? "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200"
                                             : "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200"
                                             }`}
@@ -220,8 +264,8 @@ export default function CustodyTab({
                                     </span>
                                 </div>
 
-                                <div className="mt-4 space-y-3">
-                                    <div className="w-full rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-center">
+                                <div className="mt-3.5 space-y-2.5 sm:mt-4 sm:space-y-3">
+                                    <div className="w-full rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2 text-center sm:px-3.5 sm:py-2.5">
                                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                                             ▲ Given (Custody)
                                         </p>
@@ -230,8 +274,8 @@ export default function CustodyTab({
                                         </p>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-2.5">
-                                        <div className="rounded-xl border border-amber-200/70 bg-amber-50/40 px-2.5 py-2.5 text-center">
+                                    <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+                                        <div className="rounded-xl border border-amber-200/70 bg-amber-50/40 px-2 py-2 text-center sm:px-2.5 sm:py-2.5">
                                             <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
                                                 ◀ Invoiced
                                             </p>
@@ -241,7 +285,7 @@ export default function CustodyTab({
                                         </div>
 
                                         <div
-                                            className={`rounded-xl border px-2.5 py-2.5 text-center ${ownerOwes
+                                            className={`rounded-xl border px-2 py-2 text-center sm:px-2.5 sm:py-2.5 ${ownerOwes
                                                 ? "border-rose-200 bg-rose-50/60"
                                                 : "border-emerald-200/80 bg-emerald-50/40"
                                                 }`}
@@ -268,7 +312,7 @@ export default function CustodyTab({
             )}
 
             {/* Send Custody Form + Custody Ledger */}
-            <div className="grid gap-6 xl:grid-cols-3">
+            <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
                 {showForm && (
                     <div className="animate-drawer-slide">
                         <Panel
@@ -365,13 +409,116 @@ export default function CustodyTab({
                             <button
                                 type="button"
                                 onClick={() => setShowForm((prev) => !prev)}
-                                className={primaryBtnClass}
+                                className={`${primaryBtnClass} shrink-0 text-xs sm:text-sm`}
                             >
                                 {showForm ? "Close form" : "+ Send custody"}
                             </button>
                         }
                     >
-                        <div className="overflow-x-auto">
+                        {/* Mobile Card View (< md) */}
+                        <div className="space-y-3 md:hidden">
+                            {custodyList.map((x) => {
+                                const isDeposit =
+                                    String(x.type || "").toUpperCase() === "DEPOSIT";
+                                const imgSrc = x.invoiceImage || x.receiptUrl;
+                                const remNum = Number(x.remainingBalance ?? x.amount);
+                                const isOwedByOwner =
+                                    isDeposit && !Number.isNaN(remNum) && remNum < 0;
+
+                                return (
+                                    <div
+                                        key={x.id}
+                                        className="rounded-xl border border-slate-200/90 bg-slate-50/40 p-3.5 space-y-3"
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="font-semibold text-slate-900 break-words">
+                                                    {x.title || x.description || "Custody item"}
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-slate-500">
+                                                    {x.employee?.fullName || "—"}
+                                                </p>
+                                            </div>
+                                            <div className="shrink-0">
+                                                <StatusBadge status={x.status} />
+                                            </div>
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                                            {x.type && <span>{x.type}</span>}
+                                            {x.eInvoiceNumber && (
+                                                <span>· E-Inv: {x.eInvoiceNumber}</span>
+                                            )}
+                                            {x.invoiceDate && (
+                                                <span>· {dateLabel(x.invoiceDate)}</span>
+                                            )}
+                                            {imgSrc && (
+                                                <a
+                                                    href={imgSrc}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="font-medium text-teal-700 underline"
+                                                >
+                                                    Invoice image
+                                                </a>
+                                            )}
+                                        </div>
+
+                                        <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200/70 bg-white p-2.5 text-center">
+                                            <div>
+                                                <p className="text-[10px] font-semibold uppercase text-slate-400">
+                                                    Amount
+                                                </p>
+                                                <p className="mt-0.5 text-xs font-bold tabular-nums text-slate-900">
+                                                    {money(x.amount)}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <p className="text-[10px] font-semibold uppercase text-slate-400">
+                                                    Invoiced
+                                                </p>
+                                                <p className="mt-0.5 text-xs font-semibold tabular-nums text-slate-600">
+                                                    {isDeposit ? money(x.invoicedTotal ?? 0) : "—"}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <p className="text-[10px] font-semibold uppercase text-slate-400">
+                                                    Remaining
+                                                </p>
+                                                <p
+                                                    className={`mt-0.5 text-xs font-bold tabular-nums ${!isDeposit
+                                                        ? "text-slate-400"
+                                                        : isOwedByOwner
+                                                            ? "text-rose-700"
+                                                            : "text-emerald-700"
+                                                        }`}
+                                                >
+                                                    {isDeposit ? money(remNum) : "—"}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {isDeposit && isOwedByOwner && (
+                                            <p className="text-[11px] font-medium text-rose-600">
+                                                Owner owes {money(Math.abs(remNum))}
+                                            </p>
+                                        )}
+
+                                        <div className="pt-1">{renderRowActions(x, isDeposit)}</div>
+                                    </div>
+                                );
+                            })}
+
+                            {!custodyList.length && (
+                                <EmptyState
+                                    title="No transactions found"
+                                    detail="Custody deposits and invoices will appear here."
+                                />
+                            )}
+                        </div>
+
+                        {/* Desktop Table View (>= md) */}
+                        <div className="hidden overflow-x-auto md:block">
                             <table className="w-full min-w-[820px] text-left text-sm">
                                 <thead>
                                     <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
@@ -456,45 +603,7 @@ export default function CustodyTab({
                                                     <StatusBadge status={x.status} />
                                                 </td>
                                                 <td className="py-3.5">
-                                                    <div className="flex items-center justify-end gap-2">
-                                                        {isDeposit && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => openInvoiceModal(x)}
-                                                                className="cursor-pointer rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-800 transition-colors hover:bg-teal-100"
-                                                            >
-                                                                + Add invoice
-                                                            </button>
-                                                        )}
-                                                        {x.status === "PENDING" ? (
-                                                            <TableActions
-                                                                approve={() =>
-                                                                    onPatchStatus(
-                                                                        `/api/custody/${x.id}`,
-                                                                        "APPROVED",
-                                                                        "Custody approved."
-                                                                    )
-                                                                }
-                                                                reject={() =>
-                                                                    onPatchStatus(
-                                                                        `/api/custody/${x.id}`,
-                                                                        "REJECTED",
-                                                                        "Custody rejected."
-                                                                    )
-                                                                }
-                                                            />
-                                                        ) : x.status === "APPROVED" ? (
-                                                            <TableActions
-                                                                settle={() =>
-                                                                    onPatchStatus(
-                                                                        `/api/custody/${x.id}`,
-                                                                        "SETTLED",
-                                                                        "Custody settled."
-                                                                    )
-                                                                }
-                                                            />
-                                                        ) : null}
-                                                    </div>
+                                                    {renderRowActions(x, isDeposit)}
                                                 </td>
                                             </tr>
                                         );
@@ -518,14 +627,14 @@ export default function CustodyTab({
 
             {/* Accountant Invoice Entry Modal */}
             {invoiceTargetCustody && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-                    <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-                        <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-                            <div>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-xs sm:p-4">
+                    <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl sm:p-6">
+                        <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3.5 sm:gap-4 sm:pb-4">
+                            <div className="min-w-0">
                                 <h3 className="text-base font-bold text-slate-900">
                                     Add employee invoice
                                 </h3>
-                                <p className="mt-1 text-xs text-slate-500">
+                                <p className="mt-1 text-xs text-slate-500 break-words">
                                     Custody:{" "}
                                     <strong className="text-slate-800">
                                         {invoiceTargetCustody.description ||
@@ -552,14 +661,14 @@ export default function CustodyTab({
                             <button
                                 type="button"
                                 onClick={() => setInvoiceTargetCustody(null)}
-                                className="cursor-pointer rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                                className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                             >
                                 ✕
                             </button>
                         </div>
 
                         <form
-                            className="mt-4 space-y-4"
+                            className="mt-4 space-y-3.5 sm:space-y-4"
                             onSubmit={async (e) => {
                                 e.preventDefault();
                                 const targetId =
@@ -591,17 +700,8 @@ export default function CustodyTab({
                                 );
                             }}
                         >
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <Field label="Invoice date">
-                                    <input
-                                        required
-                                        type="date"
-                                        className={inputClass}
-                                        value={invoiceDate}
-                                        onChange={(e) => setInvoiceDate(e.target.value)}
-                                    />
-                                </Field>
-                                <Field label="Amount">
+                            <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
+                                <Field label="Invoice amount">
                                     <input
                                         required
                                         min="0.01"
@@ -612,9 +712,18 @@ export default function CustodyTab({
                                         onChange={(e) => setInvoiceAmount(e.target.value)}
                                     />
                                 </Field>
+                                <Field label="Invoice date">
+                                    <input
+                                        required
+                                        type="date"
+                                        className={inputClass}
+                                        value={invoiceDate}
+                                        onChange={(e) => setInvoiceDate(e.target.value)}
+                                    />
+                                </Field>
                             </div>
 
-                            <Field label="E-Invoice number">
+                            <Field label="E-invoice number">
                                 <input
                                     className={inputClass}
                                     value={eInvoiceNumber}
@@ -623,31 +732,30 @@ export default function CustodyTab({
                                 />
                             </Field>
 
-                            <Field label="Description">
+                            <Field label="Notes / description">
                                 <input
-                                    required
                                     className={inputClass}
                                     value={invoiceDescription}
                                     onChange={(e) => setInvoiceDescription(e.target.value)}
-                                    placeholder="Fuel, materials, meal…"
+                                    placeholder="Fuel, hotel, materials…"
                                 />
                             </Field>
 
-                            <Field label="Invoice image">
+                            <Field label="Invoice photo">
                                 <input
                                     type="file"
                                     accept="image/*"
-                                    onChange={handleInvoiceImageSelect}
                                     className={inputClass}
+                                    onChange={handleInvoiceImageSelect}
                                 />
                                 {invoiceFileName && (
-                                    <p className="mt-1 text-xs text-slate-500">
-                                        Selected: {invoiceFileName}
+                                    <p className="mt-1 truncate text-xs text-slate-500">
+                                        Attached: {invoiceFileName}
                                     </p>
                                 )}
                             </Field>
 
-                            <div className="flex justify-end gap-2 pt-2">
+                            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                                 <button
                                     type="button"
                                     onClick={() => setInvoiceTargetCustody(null)}
