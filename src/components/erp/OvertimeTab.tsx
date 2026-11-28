@@ -285,16 +285,57 @@ export default function OvertimeTab({
     const summaryCount = employeeOvertimeSummary.length;
     const summaryGridClass =
         summaryCount === 1
-            ? "grid grid-cols-1 gap-4"
+            ? "grid grid-cols-1 gap-3 sm:gap-4"
             : summaryCount === 2
-                ? "grid grid-cols-1 gap-4 md:grid-cols-2"
+                ? "grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4"
                 : summaryCount <= 6
-                    ? "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
-                    : "grid grid-flow-col grid-rows-2 auto-cols-[85%] md:auto-cols-[calc(50%-0.5rem)] xl:auto-cols-[calc((100%-2rem)/3)] gap-4 overflow-x-auto pb-2";
+                    ? "grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3"
+                    : "grid grid-cols-1 gap-3 sm:gap-4 xl:grid-flow-col xl:grid-rows-2 xl:auto-cols-[calc((100%-2rem)/3)] xl:overflow-x-auto xl:pb-2";
+
+    function renderItemActions(x: OvertimeItem) {
+        const statusUpper = String(x.status || "").toUpperCase();
+        return (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+                {statusUpper === "PENDING" && (
+                    <TableActions
+                        approve={() =>
+                            onPatchStatus(
+                                `/api/overtime/${x.id}`,
+                                "APPROVED",
+                                "Overtime approved."
+                            )
+                        }
+                        reject={() =>
+                            onPatchStatus(
+                                `/api/overtime/${x.id}`,
+                                "REJECTED",
+                                "Overtime rejected."
+                            )
+                        }
+                    />
+                )}
+                {(statusUpper === "PENDING" || statusUpper === "APPROVED") && (
+                    <button
+                        type="button"
+                        onClick={() =>
+                            onPatchStatus(
+                                `/api/overtime/${x.id}`,
+                                "PAID",
+                                "Overtime marked as paid."
+                            )
+                        }
+                        className="cursor-pointer rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:bg-teal-700 active:scale-95"
+                    >
+                        Mark paid
+                    </button>
+                )}
+            </div>
+        );
+    }
 
     return (
-        <div className="space-y-6">
-            {/* Per-Employee Overtime Summary (Max 2 rows, 3 per view, scrollable above 6) */}
+        <div className="space-y-4 sm:space-y-6">
+            {/* Per-Employee Overtime Summary */}
             {summaryCount > 0 && (
                 <div className={summaryGridClass}>
                     {employeeOvertimeSummary.map((emp) => {
@@ -302,9 +343,9 @@ export default function OvertimeTab({
                         return (
                             <div
                                 key={emp.employeeId}
-                                className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition-all duration-200 hover:border-teal-200 hover:shadow-md"
+                                className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition-all duration-200 hover:border-teal-200 hover:shadow-md sm:p-5"
                             >
-                                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                                     <div className="flex min-w-0 items-center gap-2.5">
                                         <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teal-50 text-xs font-bold text-teal-800">
                                             {initials(emp.employeeName)}
@@ -330,33 +371,33 @@ export default function OvertimeTab({
                                     </span>
                                 </div>
 
-                                <div className="mt-4 grid grid-cols-3 gap-2.5 text-center">
-                                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-2.5 py-2.5">
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                <div className="mt-3.5 grid grid-cols-3 gap-1.5 text-center sm:mt-4 sm:gap-2.5">
+                                    <div className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/80 px-1.5 py-2 sm:px-2.5 sm:py-2.5">
+                                        <p className="truncate text-[9px] font-bold uppercase tracking-wider text-slate-400 sm:text-[10px]">
                                             Total hours
                                         </p>
-                                        <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-900">
+                                        <p className="mt-0.5 truncate text-xs font-bold tabular-nums text-slate-900 sm:text-sm">
                                             {emp.totalHours}h
                                         </p>
                                     </div>
 
-                                    <div className="rounded-xl border border-amber-200/70 bg-amber-50/40 px-2.5 py-2.5">
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
+                                    <div className="min-w-0 rounded-xl border border-amber-200/70 bg-amber-50/40 px-1.5 py-2 sm:px-2.5 sm:py-2.5">
+                                        <p className="truncate text-[9px] font-bold uppercase tracking-wider text-amber-700 sm:text-[10px]">
                                             Total money
                                         </p>
-                                        <p className="mt-0.5 text-xs font-bold tabular-nums text-slate-900 sm:text-sm">
+                                        <p className="mt-0.5 truncate text-[11px] font-bold tabular-nums text-slate-900 sm:text-sm">
                                             {money(emp.totalMoney)}
                                         </p>
                                     </div>
 
                                     <div
-                                        className={`rounded-xl border px-2.5 py-2.5 ${emp.remainingMoney === 0
+                                        className={`min-w-0 rounded-xl border px-1.5 py-2 sm:px-2.5 sm:py-2.5 ${emp.remainingMoney === 0
                                             ? "border-emerald-200/80 bg-emerald-50/40"
                                             : "border-rose-200/80 bg-rose-50/50"
                                             }`}
                                     >
                                         <p
-                                            className={`text-[10px] font-bold uppercase tracking-wider ${emp.remainingMoney === 0
+                                            className={`truncate text-[9px] font-bold uppercase tracking-wider sm:text-[10px] ${emp.remainingMoney === 0
                                                 ? "text-emerald-700"
                                                 : "text-rose-700"
                                                 }`}
@@ -364,7 +405,7 @@ export default function OvertimeTab({
                                             Remaining
                                         </p>
                                         <p
-                                            className={`mt-0.5 text-xs font-bold tabular-nums sm:text-sm ${emp.remainingMoney === 0
+                                            className={`mt-0.5 truncate text-[11px] font-bold tabular-nums sm:text-sm ${emp.remainingMoney === 0
                                                 ? "text-emerald-700"
                                                 : "text-rose-700"
                                                 }`}
@@ -374,7 +415,7 @@ export default function OvertimeTab({
                                     </div>
                                 </div>
 
-                                <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+                                <div className="mt-3 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-500">
                                     <span>Paid: {money(emp.paidMoney)}</span>
                                     <span>Remaining: {money(emp.remainingMoney)}</span>
                                 </div>
@@ -384,8 +425,8 @@ export default function OvertimeTab({
                 </div>
             )}
 
-            {/* Submit Form + Overtime Records Table */}
-            <div className="grid gap-6 xl:grid-cols-3">
+            {/* Submit Form + Overtime Records */}
+            <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
                 {showForm && (
                     <div className="animate-drawer-slide">
                         <Panel
@@ -394,7 +435,7 @@ export default function OvertimeTab({
                         >
                             <form className="space-y-4" onSubmit={handleOvertimeSubmit}>
                                 <div className="space-y-2">
-                                    <div className="flex items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
                                         <span className="text-sm font-medium text-slate-700">
                                             Employees ({selectedEmployeeIds.length} selected)
                                         </span>
@@ -442,7 +483,7 @@ export default function OvertimeTab({
                                                             type="checkbox"
                                                             checked={checked}
                                                             onChange={() => toggleEmployee(emp.id)}
-                                                            className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                                                            className="h-4 w-4 shrink-0 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
                                                         />
                                                         <div className="min-w-0">
                                                             <p className="truncate font-medium">
@@ -465,7 +506,7 @@ export default function OvertimeTab({
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-3">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <Field label="Date">
                                         <input
                                             required
@@ -537,7 +578,7 @@ export default function OvertimeTab({
                                         type="button"
                                         disabled={markingAllPaid}
                                         onClick={handleMarkAllPaid}
-                                        className="cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-800 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-100 active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                                        className="cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-100 active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:px-3.5 sm:py-2.5 sm:text-sm"
                                     >
                                         {markingAllPaid
                                             ? "Marking paid..."
@@ -547,14 +588,75 @@ export default function OvertimeTab({
                                 <button
                                     type="button"
                                     onClick={() => setShowForm((prev) => !prev)}
-                                    className={primaryBtnClass}
+                                    className={`${primaryBtnClass} text-xs sm:text-sm`}
                                 >
                                     {showForm ? "Close form" : "+ New"}
                                 </button>
                             </div>
                         }
                     >
-                        <div className="overflow-x-auto">
+                        {/* Mobile Card View (< md) */}
+                        <div className="space-y-3 md:hidden">
+                            {overtimeList.map((x) => (
+                                <div
+                                    key={x.id}
+                                    className="space-y-3 rounded-xl border border-slate-200/90 bg-slate-50/40 p-3.5"
+                                >
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <p className="truncate font-semibold text-slate-900">
+                                                {x.employee?.fullName || x.employeeId}
+                                            </p>
+                                            <p className="mt-0.5 break-words text-xs text-slate-400">
+                                                {x.reason}
+                                            </p>
+                                        </div>
+                                        <div className="shrink-0">
+                                            <StatusBadge status={x.status} />
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200/70 bg-white p-2.5 text-center">
+                                        <div className="min-w-0">
+                                            <p className="text-[10px] font-semibold uppercase text-slate-400">
+                                                Date
+                                            </p>
+                                            <p className="mt-0.5 truncate text-xs font-medium text-slate-700">
+                                                {dateLabel(x.date)}
+                                            </p>
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="text-[10px] font-semibold uppercase text-slate-400">
+                                                Hours
+                                            </p>
+                                            <p className="mt-0.5 truncate text-xs font-bold tabular-nums text-slate-900">
+                                                {x.hours}h
+                                            </p>
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="text-[10px] font-semibold uppercase text-slate-400">
+                                                Est. pay
+                                            </p>
+                                            <p className="mt-0.5 truncate text-xs font-bold tabular-nums text-slate-900">
+                                                {money(x.calculatedPay)}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="pt-1">{renderItemActions(x)}</div>
+                                </div>
+                            ))}
+
+                            {!overtimeList.length && (
+                                <EmptyState
+                                    title="No overtime records"
+                                    detail="Submitted overtime requests will appear here."
+                                />
+                            )}
+                        </div>
+
+                        {/* Desktop Table View (>= md) */}
+                        <div className="hidden overflow-x-auto md:block">
                             <table className="w-full min-w-[760px] text-left text-sm">
                                 <thead>
                                     <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
@@ -567,84 +669,38 @@ export default function OvertimeTab({
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
-                                    {overtimeList.map((x) => {
-                                        const statusUpper = String(x.status || "").toUpperCase();
-                                        return (
-                                            <tr
-                                                key={x.id}
-                                                className="transition-colors duration-150 hover:bg-teal-50/35"
-                                            >
-                                                <td className="py-3.5">
-                                                    <p className="font-semibold text-slate-800">
-                                                        {x.employee?.fullName || x.employeeId}
-                                                    </p>
-                                                    <p className="text-xs text-slate-400">{x.reason}</p>
-                                                </td>
-                                                <td className="py-3.5 text-slate-600">
-                                                    {dateLabel(x.date)}
-                                                </td>
-                                                <td className="py-3.5 font-medium tabular-nums text-slate-800">
-                                                    {x.hours}h
-                                                </td>
-                                                <td className="py-3.5 font-medium tabular-nums text-slate-800">
-                                                    {money(x.calculatedPay)}
-                                                </td>
-                                                <td className="py-3.5">
-                                                    <StatusBadge status={x.status} />
-                                                </td>
-                                                <td className="py-3.5">
-                                                    <div className="flex items-center justify-end gap-2">
-                                                        {statusUpper === "PENDING" && (
-                                                            <TableActions
-                                                                approve={() =>
-                                                                    onPatchStatus(
-                                                                        `/api/overtime/${x.id}`,
-                                                                        "APPROVED",
-                                                                        "Overtime approved."
-                                                                    )
-                                                                }
-                                                                reject={() =>
-                                                                    onPatchStatus(
-                                                                        `/api/overtime/${x.id}`,
-                                                                        "REJECTED",
-                                                                        "Overtime rejected."
-                                                                    )
-                                                                }
-                                                            />
-                                                        )}
-                                                        {(statusUpper === "PENDING" ||
-                                                            statusUpper === "APPROVED") && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        onPatchStatus(
-                                                                            `/api/overtime/${x.id}`,
-                                                                            "PAID",
-                                                                            "Overtime marked as paid."
-                                                                        )
-                                                                    }
-                                                                    className="cursor-pointer rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:bg-teal-700 active:scale-95"
-                                                                >
-                                                                    Mark paid
-                                                                </button>
-                                                            )}
-                                                        {statusUpper !== "PENDING" &&
-                                                            statusUpper !== "APPROVED" && (
-                                                                <span className="text-xs text-slate-400">
-                                                                    —
-                                                                </span>
-                                                            )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
+                                    {overtimeList.map((x) => (
+                                        <tr
+                                            key={x.id}
+                                            className="transition-colors duration-150 hover:bg-teal-50/35"
+                                        >
+                                            <td className="py-3.5">
+                                                <p className="font-semibold text-slate-800">
+                                                    {x.employee?.fullName || x.employeeId}
+                                                </p>
+                                                <p className="text-xs text-slate-400">{x.reason}</p>
+                                            </td>
+                                            <td className="py-3.5 text-slate-600">
+                                                {dateLabel(x.date)}
+                                            </td>
+                                            <td className="py-3.5 font-medium tabular-nums text-slate-800">
+                                                {x.hours}h
+                                            </td>
+                                            <td className="py-3.5 font-medium tabular-nums text-slate-800">
+                                                {money(x.calculatedPay)}
+                                            </td>
+                                            <td className="py-3.5">
+                                                <StatusBadge status={x.status} />
+                                            </td>
+                                            <td className="py-3.5">{renderItemActions(x)}</td>
+                                        </tr>
+                                    ))}
                                     {!overtimeList.length && (
                                         <tr>
                                             <td colSpan={6}>
                                                 <EmptyState
                                                     title="No overtime records"
-                                                    detail="Submitted overtime will be listed here."
+                                                    detail="Submitted overtime requests will appear here."
                                                 />
                                             </td>
                                         </tr>

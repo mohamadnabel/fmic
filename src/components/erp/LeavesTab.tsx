@@ -44,7 +44,6 @@ export default function LeavesTab({
     const [leaveEndDate, setLeaveEndDate] = useState("");
     const [leaveReason, setLeaveReason] = useState("");
 
-    
     useEffect(() => {
         const today = new Date().toISOString().slice(0, 10);
         setLeaveStartDate((prev) => prev || today);
@@ -57,8 +56,34 @@ export default function LeavesTab({
         }
     }, [employees, leaveEmployeeId]);
 
+    function renderRowActions(x: LeaveItem) {
+        if (x.status === "PENDING") {
+            return (
+                <TableActions
+                    approve={() =>
+                        onPatchStatus(
+                            `/api/leaves/${x.id}`,
+                            "APPROVED",
+                            "Leave approved."
+                        )
+                    }
+                    reject={() =>
+                        onPatchStatus(
+                            `/api/leaves/${x.id}`,
+                            "REJECTED",
+                            "Leave rejected."
+                        )
+                    }
+                />
+            );
+        }
+        return (
+            <span className="block text-right text-xs text-slate-400">—</span>
+        );
+    }
+
     return (
-        <div className="grid gap-6 xl:grid-cols-3">
+        <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
             {showForm && (
                 <div className="animate-drawer-slide">
                     <Panel
@@ -112,7 +137,7 @@ export default function LeavesTab({
                                     <option value="UNPAID">UNPAID</option>
                                 </select>
                             </Field>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <Field label="Start date">
                                     <input
                                         required
@@ -158,13 +183,58 @@ export default function LeavesTab({
                         <button
                             type="button"
                             onClick={() => setShowForm((prev) => !prev)}
-                            className={primaryBtnClass}
+                            className={`${primaryBtnClass} shrink-0 text-xs sm:text-sm`}
                         >
                             {showForm ? "Close form" : "+ New"}
                         </button>
                     }
                 >
-                    <div className="overflow-x-auto">
+                    {/* Mobile Card View (< md) */}
+                    <div className="space-y-3 md:hidden">
+                        {leaveList.map((x) => (
+                            <div
+                                key={x.id}
+                                className="space-y-3 rounded-xl border border-slate-200/90 bg-slate-50/40 p-3.5"
+                            >
+                                <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <p className="truncate font-semibold text-slate-900">
+                                            {x.employee?.fullName || x.employeeId}
+                                        </p>
+                                        <p className="mt-0.5 break-words text-xs text-slate-400">
+                                            {x.reason}
+                                        </p>
+                                    </div>
+                                    <div className="shrink-0">
+                                        <StatusBadge status={x.status} />
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/70 bg-white px-3 py-2 text-xs">
+                                    <span className="rounded-lg bg-slate-100 px-2 py-1 font-medium text-slate-700">
+                                        {x.type}
+                                    </span>
+                                    <span className="font-medium text-slate-600">
+                                        {dateLabel(x.startDate)} → {dateLabel(x.endDate)} ({x.totalDays}d)
+                                    </span>
+                                </div>
+
+                                {x.status === "PENDING" && (
+                                    <div className="pt-1">{renderRowActions(x)}</div>
+                                )}
+                            </div>
+                        ))}
+
+                        {!leaveList.length && (
+                            <EmptyState
+                                title="No leave requests"
+                                detail="Submitted leave requests will appear here."
+                            />
+                        )}
+                    </div>
+
+                    {/* Desktop Table View (>= md) */}
+                    <div className="hidden overflow-x-auto md:block">
                         <table className="w-full min-w-[700px] text-left text-sm">
                             <thead>
                                 <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
@@ -199,30 +269,7 @@ export default function LeavesTab({
                                         <td className="py-3.5">
                                             <StatusBadge status={x.status} />
                                         </td>
-                                        <td className="py-3.5">
-                                            {x.status === "PENDING" ? (
-                                                <TableActions
-                                                    approve={() =>
-                                                        onPatchStatus(
-                                                            `/api/leaves/${x.id}`,
-                                                            "APPROVED",
-                                                            "Leave approved."
-                                                        )
-                                                    }
-                                                    reject={() =>
-                                                        onPatchStatus(
-                                                            `/api/leaves/${x.id}`,
-                                                            "REJECTED",
-                                                            "Leave rejected."
-                                                        )
-                                                    }
-                                                />
-                                            ) : (
-                                                <span className="block text-right text-xs text-slate-400">
-                                                    —
-                                                </span>
-                                            )}
-                                        </td>
+                                        <td className="py-3.5">{renderRowActions(x)}</td>
                                     </tr>
                                 ))}
                                 {!leaveList.length && (
