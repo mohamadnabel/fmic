@@ -31,8 +31,15 @@ async function open(browser, role, { mobile = true, language = 'en', allow = tru
   });
   let visit = null;
   const punches = [];
+  const pickerRequests = [];
   await page.route('**/api/**', async route => {
     const request = route.request(), {pathname} = new URL(request.url());
+    if (pathname.endsWith('/location-picker') && request.method() === 'POST') {
+      const body = request.postDataJSON();
+      pickerRequests.push(body);
+      return route.fulfill({ json: body.action === 'import' ? {latitude:24.71,longitude:46.67} :
+        {results:[{latitude:24.72,longitude:46.68,label:'Riyadh Project Site'}]} });
+    }
     if (pathname.endsWith('/clock') && request.method() === 'POST') {
       const body = request.postDataJSON();
       punches.push(body);
@@ -58,7 +65,7 @@ async function open(browser, role, { mobile = true, language = 'en', allow = tru
   assert.equal((await page.goto(base.href)).status(),200);
   if (mobile) await page.getByRole('button',{name:text[language][1]}).click();
   await page.getByRole('button',{name:text[language][0],exact:true}).click();
-  return {context,page,punches};
+  return {context,page,punches,pickerRequests};
 }
 
 test('simulated mobile GPS, permission denial and desktop location management', async () => {
@@ -96,10 +103,58 @@ test('simulated mobile GPS, permission denial and desktop location management', 
     assert.equal(await tile.getAttribute('referrerpolicy'),'strict-origin');
     const radius = admin.page.getByLabel('Geofence radius (m)',{exact:true});
     assert.equal(await radius.inputValue(),'150');
-    await radius.fill('175');
-    assert.equal(await radius.inputValue(),'175');
-    assert.equal(await admin.page.getByLabel('Latitude',{exact:true}).inputValue(),String(latitude));
+    await admin.page.getByRole('button',{name:/^300\s*m$/}).click();
+    assert.equal(await radius.inputValue(),'300');
+    await admin.page.getByRole('slider',{name:'Geofence radius slider'}).press('ArrowRight');
+    assert.equal(await radius.inputValue(),'301');
+    await admin.page.getByText('Advanced Settings',{exact:true}).click();
+    const latitudeField = admin.page.getByLabel('Latitude',{exact:true});
+    const longitudeField = admin.page.getByLabel('Longitude',{exact:true});
+    assert.equal(await latitudeField.inputValue(),String(latitude));
+
+    await admin.page.getByRole('button',{name:'Use my current location',exact:true}).click();
+    await admin.page.getByText(/GPS accuracy: 5 m/).waitFor();
+    assert.equal(await latitudeField.inputValue(),'24.7136000');
+
+    await admin.page.getByLabel('Google Maps link or coordinates',{exact:true}).fill('https://maps.app.goo.gl/TestShare');
+    await admin.page.getByRole('button',{name:'Import location',exact:true}).click();
+    await admin.page.getByText('Location imported.',{exact:true}).waitFor();
+    assert.equal(await longitudeField.inputValue(),'46.6700000');
+
+    await admin.page.getByLabel('Search for a location',{exact:true}).fill('مستودع الرياض');
+    assert.equal(admin.pickerRequests.length,1);
+    await admin.page.getByLabel('Search for a location',{exact:true}).press('Enter');
+    await admin.page.getByRole('button',{name:'Riyadh Project Site',exact:true}).click();
+    assert.equal(await latitudeField.inputValue(),'24.7200000');
+    assert.equal(admin.pickerRequests[1].value,'مستودع الرياض');
+
+    const pin = map.locator('.fmic-location-marker').first();
+    await pin.click({trial:true});
+    await admin.page.waitForFunction(() => !document.querySelector(".leaflet-zoom-anim"));
+    await pin.scrollIntoViewIfNeeded();
+    const box = await pin.boundingBox();
+    assert.ok(box);
+    await admin.page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await admin.page.mouse.down();
+    await admin.page.mouse.move(box.x+box.width/2+45,box.y+box.height/2+25,{steps:8});
+    await admin.page.mouse.up();
+    await admin.page.getByText('Map location selected.',{exact:true}).waitFor();
+    assert.notEqual(await latitudeField.inputValue(),'24.7200000');
+
+    await admin.page.getByRole('button',{name:'Fullscreen map',exact:true}).click();
+    const fullscreen=admin.page.getByRole('dialog',{name:'Fullscreen map'});
+    await fullscreen.waitFor();
+    await fullscreen.getByRole('button',{name:'Close map'}).click();
+    await fullscreen.waitFor({state:'hidden'});
     await admin.context.close();
+
+    const mobileAdmin = await open(browser,'ADMIN',{allow:false});
+    await mobileAdmin.page.getByRole('button',{name:'Work locations',exact:true}).click();
+    await mobileAdmin.page.getByRole('button',{name:'New work location',exact:true}).click();
+    await mobileAdmin.page.getByRole('button',{name:'Use my current location',exact:true}).click();
+    await mobileAdmin.page.getByRole('alert').getByText(/Location permission was denied/).waitFor();
+    assert.equal(await mobileAdmin.page.evaluate(()=>document.documentElement.scrollWidth),390);
+    await mobileAdmin.context.close();
 
     const arabic = await open(browser,'TECHNICIAN',{language:'ar'});
     await arabic.page.getByRole('button',{name:'تسجيل الحضور',exact:true}).waitFor();

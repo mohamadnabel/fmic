@@ -278,6 +278,15 @@ test('employee sign-in, session revocation, and role/employee isolation', async 
       const send = (role, status, path, body, method = 'POST') =>
         expect(status, module + path, { method, cookie: cookies[role], body });
       const query = (role, status, path = '') => expect(status, module+path,{cookie:cookies[role]});
+      for (const role of ['ACCOUNTING','TECHNICIAN','SUPERVISOR']) {
+        await send(role,403,'/location-picker',{action:'import',value:'24.7136, 46.6753'});
+        await send(role,403,'/location-picker',{action:'search',value:'Riyadh'});
+      }
+      const imported = await send('CEO',200,'/location-picker',{action:'import',value:'24.7136, 46.6753'});
+      assert.deepEqual(imported.body,{latitude:24.7136,longitude:46.6753});
+      await send('ADMIN',422,'/location-picker',{action:'import',value:'https://www.google.com/maps/@24.7136,46.6753,18z'});
+      await send('ADMIN',422,'/location-picker',{action:'import',value:'https://maps.app.goo.gl.evil.example/location'});
+      await send('ADMIN',400,'/location-picker',{action:'search',value:'x'});
       const schedule = { name:'Test warehouse', type:'WAREHOUSE', project:'Flooring', address:'Riyadh', latitude:24.7136,
         longitude:46.6753, radius:150, active:true, supervisorId:employees.SUPERVISOR.id, notes:'',
         employeeIds:[tech.id,admin.id], days:127,startMinute:0,endMinute:1439,breakMinutes:0,graceMinutes:10 };

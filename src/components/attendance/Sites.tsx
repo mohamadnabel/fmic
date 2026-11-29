@@ -6,6 +6,8 @@ import { siteTypes, type Site } from "@/src/lib/attendance";
 import { Panel, type EmployeeItem } from "../erp/types";
 import { useTranslation } from "../erp/Language";
 import AttendanceMap from "./AttendanceMap";
+import LocationPicker from "./LocationPicker";
+import { validCoordinates } from "@/src/lib/location-picker";
 import { asMinute, request, scheduleTime, useAttendanceQuery, controlClass } from "./client";
 
 const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
@@ -23,9 +25,7 @@ export default function Sites({employees,notify,onChange}:{
   const [saving,setSaving]=useState(false);
   const [search,setSearch]=useState("");
   const set=<K extends keyof SiteForm>(key:K,value:SiteForm[K])=>setForm(current=>current&&({...current,[key]:value}));
-  const points=useMemo(()=>form ? form.latitude!==""&&form.longitude!=="" ?
-    [{latitude:Number(form.latitude),longitude:Number(form.longitude),radius:form.radius,label:form.name||t("Work location")}] : [] :
-    (query.data?.sites??[]).map(site=>({...site,label:site.name})),[form,query.data,t]);
+  const points=useMemo(()=>(query.data?.sites??[]).map(site=>({...site,label:site.name})),[query.data]);
 
   function open(site?:Site){
     if (!query.data) return;
@@ -38,7 +38,7 @@ export default function Sites({employees,notify,onChange}:{
   async function save(event:FormEvent){
     event.preventDefault();
     if(!form||saving) return;
-    if(form.latitude===""||form.longitude===""){notify("error","Choose coordinates on the map or enter them below.");return;}
+    if(form.latitude===""||form.longitude===""||!validCoordinates(Number(form.latitude),Number(form.longitude))){notify("error","Choose coordinates on the map or enter them below.");return;}
     setSaving(true);
     try{
       await request("/locations",{method:"POST",body:JSON.stringify({...form,latitude:Number(form.latitude),longitude:Number(form.longitude)})});
@@ -59,14 +59,10 @@ export default function Sites({employees,notify,onChange}:{
             <label>{t("Project / site")}<input value={form.project} maxLength={191} onChange={e=>set("project",e.target.value)}/></label>
             <label>{t("Address")}<input required value={form.address} maxLength={500} onChange={e=>set("address",e.target.value)}/></label>
           </div>
-          <p className="fmic-muted">{t("Select the location on the map. The circle shows the authorized GPS area.")}</p>
-          <AttendanceMap points={points} onPick={(latitude,longitude)=>setForm(old=>old&&({...old,
-            latitude:latitude.toFixed(7),longitude:longitude.toFixed(7)}))}/>
-          <div className="grid min-w-0 gap-4 sm:grid-cols-3">
-            <label>{t("Latitude")}<input required type="number" min={-90} max={90} step="any" value={form.latitude} onChange={e=>set("latitude",e.target.value)}/></label>
-            <label>{t("Longitude")}<input required type="number" min={-180} max={180} step="any" value={form.longitude} onChange={e=>set("longitude",e.target.value)}/></label>
-            <label>{t("Geofence radius (m)")}<input required type="number" min={10} max={5000} value={form.radius} onChange={e=>set("radius",Number(e.target.value))}/></label>
-          </div>
+          <LocationPicker latitude={form.latitude} longitude={form.longitude} radius={form.radius}
+            name={form.name} address={form.address} onRadius={value=>set("radius",value)}
+            onCoordinates={(latitude,longitude,suggestedAddress)=>setForm(old=>old&&({...old,latitude,longitude,
+              address:old.address.trim() ? old.address : suggestedAddress??old.address}))}/>
           <fieldset className="min-w-0 rounded-xl border border-slate-200 p-3">
             <legend className="px-2 font-semibold">{t("Working days")}</legend>
             <div className="flex flex-wrap gap-2">{days.map((day,index)=><label key={day} className="fmic-check rounded-lg bg-slate-50 p-2">
