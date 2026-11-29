@@ -2,7 +2,8 @@
 
 import { LanguageSwitch, useTranslation } from "./Language";
 
-import { Eye, EyeOff, Fingerprint, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff, Fingerprint } from "lucide-react";
+import Image from "next/image";
 import CompanyLogo from "./CompanyLogo";
 import { useState, type FormEvent } from "react";
 import type { SessionUser } from "@/src/lib/access-policy";
@@ -78,18 +79,17 @@ export default function SignIn({ user, onLogin, onLogout, onPasswordChanged, not
 
   return <main className="fmic-login">
     <div className="fmic-login-brand">
-      <CompanyLogo className="fmic-login-logo" />
-      <div>
-        <h1>{t("Workforce")}<br />{t("operations.")}</h1>
-        <p>{t("Employee records, custody, overtime and leave in one workspace.")}</p>
+      <div className="fmic-login-art">
+        <Image src="/fmic-building.webp" alt="" fill unoptimized
+          sizes="(max-width: 640px) 100vw, 50vw" preload className="fmic-login-building" />
+        <CompanyLogo className="fmic-login-logo" />
       </div>
-      <p className="fmic-brand-footer"><LockKeyhole size={16} /> {t("Employee access")}</p>
     </div>
     <section className="fmic-login-panel" aria-labelledby="sign-in-title">
       <div className="fmic-login-content">
         <LanguageSwitch className="mb-5" />
         <div className="fmic-login-icon"><Fingerprint size={25} aria-hidden="true" /></div>
-        <h2 id="sign-in-title">{user ? t("Choose a new password") : t("Sign in to FMIC")}</h2>
+        <h1 id="sign-in-title">{user ? t("Choose a new password") : t("Sign in to FMIC")}</h1>
         <p className="fmic-muted">{user ? t("Update your temporary password to open your workspace.") : t("Use the employee ID assigned by your administrator.")}</p>
         {notice && <p role="status" className="fmic-notice">{t(notice)}</p>}
         {onRetry && <button type="button" className="fmic-secondary" onClick={onRetry}>{t("Retry connection")}</button>}
