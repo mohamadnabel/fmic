@@ -260,6 +260,7 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
     </dialog>
     <main className="min-w-0">
       <header className="fmic-topbar">
+        {loading && <span className="fmic-progress" aria-hidden="true" />}
         <div className="flex min-w-0 items-center gap-3">
           <button className="fmic-icon-button fmic-mobile-toggle" aria-label={t("Open navigation")} aria-expanded={mobileNav} onClick={() => setMobileNav(true)}><Menu size={21} /></button>
           <CompanyLogo className="fmic-topbar-logo" />

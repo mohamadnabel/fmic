@@ -2,7 +2,7 @@
 
 import { LanguageSwitch, useTranslation } from "./Language";
 
-import { Eye, EyeOff, Fingerprint } from "lucide-react";
+import { Eye, EyeOff, Fingerprint, LoaderCircle } from "lucide-react";
 import Image from "next/image";
 import CompanyLogo from "./CompanyLogo";
 import { useState, type FormEvent } from "react";
@@ -69,14 +69,14 @@ export function PasswordForm({ onDone, onCancel }: { onDone: () => void; onCance
     }
   }
 
-  return <form className="fmic-form" onSubmit={submit}>
+  return <form className="fmic-form" onSubmit={submit} aria-busy={busy}>
     <label>{t("Current password")}<input required type="password" name="current" autoComplete="current-password" /></label>
     <label>{t("New password")}<input required type="password" name="password" autoComplete="new-password" minLength={14} /></label>
     <label>{t("Confirm new password")}<input required type="password" name="confirm" autoComplete="new-password" minLength={14} /></label>
     <p className="fmic-muted">{t("Use at least 14 characters and sign in again after saving.")}</p>
     {feedback && <p className="fmic-error" role="alert">{feedback}</p>}
     <div className="flex flex-wrap gap-3">
-      <button className="fmic-primary" disabled={busy}>{busy ? t("Saving…") : t("Update password")}</button>
+      <button className="fmic-primary" disabled={busy}>{busy && <LoaderCircle size={17} aria-hidden="true" className="fmic-motion-spinner" />}{busy ? t("Saving…") : t("Update password")}</button>
       {onCancel && <button type="button" className="fmic-secondary" onClick={onCancel}>{t("Cancel")}</button>}
     </div>
   </form>;
@@ -132,7 +132,7 @@ export default function SignIn({ user, onLogin, onLogout, onPasswordChanged, not
           {error && <p className="fmic-error" role="alert">{t(error)}</p>}
           <button type="button" className="fmic-secondary mt-4" onClick={() => void onLogout().catch(() => setError("Unable to sign out. Try again."))}>{t("Sign out")}</button>
         </> : <>
-          <form className="fmic-form" onSubmit={submit}>
+          <form className="fmic-form" onSubmit={submit} aria-busy={busy}>
             <label>{t("Employee ID")}<input required name="employeeCode" autoComplete="username" maxLength={191} autoCapitalize="none" spellCheck={false} /></label>
             <div><label htmlFor="sign-in-password">{t("Password")}</label>
               <div className="fmic-password">
@@ -141,7 +141,7 @@ export default function SignIn({ user, onLogin, onLogout, onPasswordChanged, not
               </div>
             </div>
             {error && <p className="fmic-error" role="alert">{t(error)}</p>}
-            <button className="fmic-primary" disabled={busy}>{busy ? t("Signing in…") : t("Sign in")}</button>
+            <button className="fmic-primary" disabled={busy}>{busy && <LoaderCircle size={17} aria-hidden="true" className="fmic-motion-spinner" />}{busy ? t("Signing in…") : t("Sign in")}</button>
           </form>
           <p className="fmic-muted mt-6">{t("Forgot your password? Contact your administrator for a temporary password.")}</p>
         </>}

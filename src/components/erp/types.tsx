@@ -186,7 +186,7 @@ export function Panel({
     action?: React.ReactNode;
 }) {
     return (
-        <section className="rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-300 hover:border-slate-300/90 hover:shadow-md" >
+        <section className="fmic-panel rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-300 hover:border-slate-300/90 hover:shadow-md" >
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5" >
                 <div>
                     <h2 className="font-semibold text-slate-900" > {title} </h2>
