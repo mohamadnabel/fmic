@@ -182,8 +182,13 @@ test('employee sign-in, session revocation, and role/employee isolation', async 
       }
       const path = '/api/performance-reviews';
       const assignment = [employees.SUPERVISOR.id, tech.id];
-      const body = { employeeId: tech.id, cadence: 'WEEKLY', periodEnd: date, rating: 4,
-        site: 'Test site', feedback: 'Work met project quality requirements.' };
+      const common = ['safety', 'attendance', 'productivity', 'teamwork', 'tools'];
+      const criteria = ids => Object.fromEntries(ids.map((id, index) =>
+        [id, { score: index === 0 ? 4 : index === 1 ? 5 : null, example: id }]));
+      const followUp = { strength: 'Accuracy', improvement: '', action: '', target: '',
+        employeeComments: 'Understood', owner: '', reviewDate: '' };
+      const evaluation = { template: 'technician', criteria: criteria([...common, 'checks', 'installation', 'finish']), followUp };
+      const body = { employeeId: tech.id, cadence: 'WEEKLY', periodEnd: date, site: 'Test site', evaluation };
       const post = (role, status, payload = body) => expect(status, path, { method: 'POST', cookie: cookies[role], body: payload });
 
       await post('ADMIN', 403);
@@ -192,15 +197,32 @@ test('employee sign-in, session revocation, and role/employee isolation', async 
       await post('ACCOUNTING', 403);
       await post('SUPERVISOR', 403, { ...body, employeeId: unassigned.id });
       await post('SUPERVISOR', 400, { ...body, periodEnd: '2026-02-30' });
-      await post('SUPERVISOR', 400, { ...body, rating: 6 });
+      await post('SUPERVISOR', 400, { ...body, evaluation: { ...evaluation, criteria: {} } });
+      const queue = path + '?team=1&cadence=WEEKLY&periodEnd=' + date;
+      const team = () => expect(200, queue, { cookie: cookies.SUPERVISOR });
+      await expect(403, queue, { cookie: cookies.TECHNICIAN });
+      assert.deepEqual((await team()).body.team, [{ employeeId: tech.id, closed: false }]);
       const review = (await post('SUPERVISOR', 201)).body.id;
       await post('SUPERVISOR', 409);
-      await post('SUPERVISOR', 201, { ...body, cadence: 'THREE_DAY' });
+      const worker = await post('SUPERVISOR', 201, { ...body, cadence: 'THREE_DAY', evaluation: {
+        ...evaluation, template: 'worker', criteria: criteria([...common, 'preparation', 'materials', 'housekeeping']),
+      } });
+      assert.deepEqual((await team()).body.team, [{ employeeId: tech.id, closed: true }]);
+      const workerResult = await expect(200, path + '?cadence=THREE_DAY', { cookie: cookies.CEO });
+      assert.equal(workerResult.body.reviews[0].id, worker.body.id);
+      assert.equal(workerResult.body.reviews[0].evaluation.template, 'worker');
+      await expect(404, path, { method: 'PATCH', cookie: cookies.SUPERVISOR, body: { id: review } });
+      await expect(200, path, { method: 'PATCH', cookie: cookies.TECHNICIAN, body: { id: review } });
 
       for (const role of ['ADMIN', 'CEO', 'SUPERVISOR', 'TECHNICIAN']) {
         const response = await expect(200, path + '?cadence=WEEKLY', { cookie: cookies[role] });
         assert.deepEqual(response.body.reviews.map(entry => entry.id), [review]);
-        assert.equal(response.body.reviews[0].feedback, body.feedback);
+        const report = response.body.reviews[0];
+        assert.equal(report.feedback, '');
+        assert.equal(report.rating, 4.5);
+        assert.equal(report.evaluation.criteria.productivity.score, null);
+        assert.equal(report.evaluation.followUp.employeeComments, 'Understood');
+        assert.ok(report.evaluation.acknowledgedAt);
         assert.match(response.cache, /no-store/);
       }
       for (const role of ['ACCOUNTING', 'UNASSIGNED']) {
