@@ -30,8 +30,16 @@ export function problem(error: string, status: number) {
 }
 
 export function sameOrigin(req: Request) {
-  const origin = process.env.APP_ORIGIN ?? new URL(req.url).origin;
-  return req.headers.get("origin") === origin && req.headers.get("sec-fetch-site") !== "cross-site";
+  const origin = req.headers.get("origin");
+  if (!origin || req.headers.get("sec-fetch-site") === "cross-site") return false;
+
+  const configuredOrigin = process.env.APP_ORIGIN ?? new URL(req.url).origin;
+  if (origin === configuredOrigin) return true;
+
+  // Railway may forward a request with its internal scheme or hostname.
+  // Use the known public origin only in this Railway production environment.
+  return process.env.RAILWAY_ENVIRONMENT_ID === "a74894de-0c0d-4b3e-ab50-cca5c64e7f5d" &&
+    origin === "https://fmic.up.railway.app";
 }
 
 export async function jsonBody(req: Request): Promise<Record<string, unknown> | null> {
