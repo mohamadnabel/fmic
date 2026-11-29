@@ -74,7 +74,6 @@ button:disabled { opacity: .55; }
 .fmic-sidebar { position: sticky; top: 0; height: 100svh; overflow-y: auto; display: flex; flex-direction: column; gap: 2rem; padding: 1.1rem .95rem; }
 .fmic-company-logo { display: block; height: auto; max-width: 100%; background: white; border-radius: 8px; padding: .38rem; object-fit: contain; }
 .fmic-sidebar-logo { width: 11rem; flex-shrink: 0; }
-.fmic-topbar-logo { width: 6.5rem; border: 1px solid var(--line); flex-shrink: 0; }
 .fmic-collapsed .fmic-sidebar-logo { padding: .2rem; border-radius: 5px; }
 .fmic-nav-item { display: flex; width: 100%; align-items: center; gap: .75rem; min-height: 45px; margin-bottom: .22rem; padding: .55rem .65rem; color: #c7d9e4; font-size: .875rem; text-align: start; border-radius: 9px; white-space: nowrap; }
 .fmic-nav-item svg { flex-shrink: 0; }
@@ -120,7 +119,7 @@ button:disabled { opacity: .55; }
 
 @media (max-width: 900px) {
   .fmic-workspace { grid-template-columns: minmax(0, 1fr); }
-  .fmic-sidebar, .fmic-topbar-logo { display: none; }
+  .fmic-sidebar { display: none; }
   .fmic-mobile-toggle { display: inline-flex; }
 }
 @media (max-width: 640px) {

@@ -263,7 +263,6 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
         {loading && <span className="fmic-progress" aria-hidden="true" />}
         <div className="flex min-w-0 items-center gap-3">
           <button className="fmic-icon-button fmic-mobile-toggle" aria-label={t("Open navigation")} aria-expanded={mobileNav} onClick={() => setMobileNav(true)}><Menu size={21} /></button>
-          <CompanyLogo className="fmic-topbar-logo" />
           <div><p className="fmic-muted">{t("Workforce /")} {t(roleTitles[user.role])}</p>
             <h1 id="workspace-title" tabIndex={-1}>{title}</h1></div>
         </div>
