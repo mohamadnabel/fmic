@@ -74,7 +74,6 @@ export default function EmployeesTab({
     );
 
     // Create employee state
-    const [empCode, setEmpCode] = useState("");
     const [empName, setEmpName] = useState("");
     const [empEmail, setEmpEmail] = useState("");
     const [empNationality, setEmpNationality] = useState("Saudi");
@@ -222,6 +221,10 @@ export default function EmployeesTab({
                                 onSubmit={handleSaveEmployeeEdit}
                                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                             >
+                                <Field label={t("Employee code")}>
+                                    <input className={`${inputClass} bg-slate-50`} readOnly
+                                        value={editingEmployee.employeeCode} dir="ltr" />
+                                </Field>
                                 <Field label={t("Full name")}>
                                     <input
                                         required
@@ -313,7 +316,6 @@ export default function EmployeesTab({
                                     onPostForm(
                                         "/api/employees",
                                         {
-                                            employeeCode: empCode,
                                             fullName: empName,
                                             email: empEmail,
                                             nationality: empNationality,
@@ -327,7 +329,6 @@ export default function EmployeesTab({
                                         },
                                         "Employee created.",
                                         () => {
-                                            setEmpCode("");
                                             setEmpName("");
                                             setEmpEmail("");
                                             setEmpIdNumber("");
@@ -343,13 +344,8 @@ export default function EmployeesTab({
                                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                             >
                                 <Field label={t("Employee code")}>
-                                    <input
-                                        required
-                                        className={inputClass}
-                                        value={empCode}
-                                        onChange={(e) => setEmpCode(e.target.value)}
-                                        placeholder="EMP-001"
-                                    />
+                                    <input className={`${inputClass} bg-slate-50`} readOnly
+                                        value={t("Assigned automatically on save")} />
                                 </Field>
                                 <Field label={t("Full name")}>
                                     <input

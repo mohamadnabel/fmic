@@ -1,6 +1,7 @@
-import { employeeScope, requireRole } from "@/src/lib/auth";
+import { accessDb, employeeScope, problem, requireRole } from "@/src/lib/auth";
 import { leaders } from "@/src/lib/access-policy";
 import crypto from "crypto";
+import type { RowDataPacket } from "mysql2/promise";
 import { NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
 
@@ -11,7 +12,7 @@ export async function GET(req: Request) {
     const scope = employeeScope(auth.user);
     const employees = await (scope ? db.orm.Employee.where(m => m.id.in(scope)).all() : db.orm.Employee.all());
     const sorted = [...employees].sort((a: any, b: any) =>
-      String(a.employeeCode || "").localeCompare(String(b.employeeCode || ""))
+      String(a.employeeCode || "").localeCompare(String(b.employeeCode || ""), undefined, { numeric: true })
     );
 
     const safeEmployees = sorted.map((emp: any) => {
@@ -37,7 +38,6 @@ export async function POST(req: Request) {
     if (!auth.user) return auth.errorResponse;
     const body = await req.json();
 
-    const employeeCode = String(body.employeeCode || "").trim();
     const fullName = String(body.fullName || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
     const nationality = String(body.nationality || "Saudi").trim();
@@ -50,16 +50,15 @@ export async function POST(req: Request) {
     const transportAllowance = Number(body.transportAllowance ?? 0);
 
     if (
-      !employeeCode ||
       !fullName ||
       !email ||
-      Number.isNaN(basicSalary) ||
+      !Number.isFinite(basicSalary) ||
       basicSalary <= 0
     ) {
       return NextResponse.json(
         {
           error:
-            "employeeCode, fullName, email, and a positive basicSalary are required",
+            "Full name, email, and a positive basic salary are required.",
         },
         { status: 400 }
       );
@@ -74,12 +73,10 @@ export async function POST(req: Request) {
     const idExpiryDate = body.idExpiryDate ? new Date(body.idExpiryDate) : now;
     const joinDate = body.joinDate ? new Date(body.joinDate) : now;
 
-    const created = await db.orm.Employee.create({
+    const employee = {
       id,
-      employeeCode,
       fullName,
       email,
-      passwordHash: "",
       nationality,
       iqamaOrNationalId,
       idExpiryDate,
@@ -87,24 +84,47 @@ export async function POST(req: Request) {
       department,
       iban,
       basicSalary: basicSalary.toFixed(2),
-      housingAllowance: (Number.isNaN(housingAllowance)
-        ? 0
-        : housingAllowance
-      ).toFixed(2),
-      transportAllowance: (Number.isNaN(transportAllowance)
-        ? 0
-        : transportAllowance
-      ).toFixed(2),
+      housingAllowance: (Number.isFinite(housingAllowance) ? housingAllowance : 0).toFixed(2),
+      transportAllowance: (Number.isFinite(transportAllowance) ? transportAllowance : 0).toFixed(2),
       joinDate,
       isActive: body.isActive !== false,
+      createdAt: now,
       updatedAt: now,
-    });
+    };
 
-    const { passwordHash: _passwordHash, ...safeEmployee } = created as any;
+    const connection = await accessDb().getConnection();
+    try {
+      await connection.beginTransaction();
+      const [[sequence]] = await connection.query<(RowDataPacket & { lastNumber: string })[]>(
+        "SELECT CAST(lastNumber AS CHAR) AS lastNumber FROM EmployeeCodeSequence WHERE id = 1 FOR UPDATE",
+      );
+      if (!sequence) return problem("Employee code setup is required.", 503);
 
-    return NextResponse.json({ employee: safeEmployee }, { status: 201 });
+      const nextNumber = (BigInt(sequence.lastNumber) + BigInt(1)).toString();
+      const employeeCode = "FMIC" + nextNumber.padStart(2, "0");
+
+      await connection.execute(`
+        INSERT INTO Employee (
+          id, employeeCode, fullName, email, passwordHash, nationality, iqamaOrNationalId, idExpiryDate,
+          jobTitle, department, iban, basicSalary, housingAllowance, transportAllowance, joinDate,
+          isActive, createdAt, updatedAt
+        ) VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, employeeCode, fullName, email, nationality, iqamaOrNationalId, idExpiryDate,
+        jobTitle, department, iban, employee.basicSalary, employee.housingAllowance,
+        employee.transportAllowance, joinDate, employee.isActive, now, now]);
+      await connection.execute("UPDATE EmployeeCodeSequence SET lastNumber = ? WHERE id = 1", [nextNumber]);
+      await connection.commit();
+      return NextResponse.json({ employee: { ...employee, employeeCode, role: "EMPLOYEE" } }, { status: 201 });
+    } finally {
+      try {
+        await connection.rollback();
+      } finally {
+        connection.release();
+      }
+    }
   } catch (error) {
     const err = error as any;
+    if (err?.code === "ER_NO_SUCH_TABLE") return problem("Employee code setup is required.", 503);
     const sqlMsg = String(
       err?.cause?.sqlMessage || err?.sqlMessage || err?.message || ""
     );

@@ -35,6 +35,7 @@ export async function PATCH(
     if (!auth.user) return auth.errorResponse;
     const { id } = await context.params;
     const body = await req.json();
+    if (Object.hasOwn(body, "employeeCode")) return problem("Employee codes cannot be changed.", 400);
 
     const updateData: Record<string, string | boolean | Date> = {
       updatedAt: new Date(),

@@ -4,12 +4,18 @@ import bcrypt from 'bcryptjs';
 import { readFile } from 'node:fs/promises';
 
 const operation = process.argv[2];
-if (!process.env.DATABASE_URL || !['migrate', 'migrate-reviews', 'bootstrap', 'recover-admin', 'prune'].includes(operation)) {
-  throw new Error('Set DATABASE_URL and choose migrate, migrate-reviews, bootstrap, recover-admin, or prune.');
+if (!process.env.DATABASE_URL || !['migrate', 'migrate-reviews', 'migrate-employee-codes', 'bootstrap', 'recover-admin', 'prune'].includes(operation)) {
+  throw new Error('Set DATABASE_URL and choose migrate, migrate-reviews, migrate-employee-codes, bootstrap, recover-admin, or prune.');
 }
 const connection = await mysql.createConnection(process.env.DATABASE_URL);
 try {
-  if (operation === 'migrate' || operation === 'migrate-reviews') {
+  if (operation === 'migrate-employee-codes') {
+    const sql = await readFile(new URL('../migrations/003-employee-codes.sql', import.meta.url), 'utf8');
+    for (const statement of sql.split(';').map(value => value.trim()).filter(Boolean)) {
+      await connection.query(statement);
+    }
+    console.log('Employee code migration applied.');
+  } else if (operation === 'migrate' || operation === 'migrate-reviews') {
     const [[column]] = await connection.query(`
       SELECT COLUMN_TYPE AS type, CHARACTER_SET_NAME AS charset, COLLATION_NAME AS collation
       FROM information_schema.COLUMNS

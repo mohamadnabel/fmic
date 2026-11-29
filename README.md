@@ -50,3 +50,8 @@ From **Performance reviews**, supervisors can submit a three-day or weekly ratin
 ADMIN and CEO can read all reviews. Supervisors can read reviews they wrote for current assignments and any feedback about themselves. Employees in other roles can read only reviews about themselves. Reviews remain available to leadership and the employee after reassignment. Only supervisors can submit reviews.
 
 For the first deployment of this module, run `npm run access -- migrate-reviews` with the production database connection before deploying the application revision. This repeatable migration creates the review table. It uses the existing Employee and supervisor assignment tables.
+
+
+## Employee codes
+
+Before deploying automatic employee codes, run `npm run access -- migrate-employee-codes` against the production database. The migration seeds the sequence from the highest existing numeric FMIC code and can be rerun safely. New employees receive the next code on save. Existing codes stay valid for sign-in, and deleting an employee does not reuse their code.

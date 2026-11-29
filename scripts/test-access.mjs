@@ -14,7 +14,8 @@ if (!['127.0.0.1', 'localhost'].includes(database.hostname) || database.pathname
 const password = () => randomBytes(24).toString('base64url');
 const ids = ['ADMIN', 'CEO', 'ACCOUNTING', 'SUPERVISOR', 'TECHNICIAN', 'UNASSIGNED'];
 const employees = Object.fromEntries(ids.map(role => [role, {
-  id: randomUUID(), code: randomBytes(12).toString('hex'), initial: password(), permanent: password(),
+  id: randomUUID(), code: role === 'ADMIN' ? 'FMIC01' : role === 'CEO' ? 'FMIC02' : randomBytes(12).toString('hex'),
+  initial: password(), permanent: password(),
 }]));
 const date = '2026-01-10';
 const json = { 'Content-Type': 'application/json' };
@@ -215,6 +216,34 @@ test('employee sign-in, session revocation, and role/employee isolation', async 
         assert.equal((await expect(200, path, { cookie: cookies.TECHNICIAN })).body.reviews.length, 2);
       } finally {
         await db.execute('INSERT INTO AuthAssignment (supervisorId, employeeId) VALUES (?, ?)', assignment);
+      }
+    });
+
+    await t.test('employee codes are assigned atomically and remain immutable', async () => {
+      await db.query('DELETE FROM EmployeeCodeSequence').catch(error => {
+        if (error.code !== 'ER_NO_SUCH_TABLE') throw error;
+      });
+      const path = '/api/employees';
+      const cookie = cookies.ADMIN;
+      const records = [randomUUID(), randomUUID(), randomUUID()];
+      try {
+        const payload = id => ({ id, employeeCode: 'FMIC99', fullName: 'Sequence Test',
+          email: id + '@example.test', basicSalary: 1000, iqamaOrNationalId: id });
+        const migrate = cli('migrate-employee-codes');
+        assert.equal(migrate.status, 0, migrate.stderr);
+        const created = await Promise.all(records.slice(0, 2).map(id => expect(201, path,
+          { method: 'POST', cookie, body: payload(id) })));
+        assert.deepEqual(created.map(result => result.body.employee.employeeCode).sort(), ['FMIC03', 'FMIC04']);
+        const employee = created.find(result => result.body.employee.employeeCode === 'FMIC04').body.employee;
+        await expect(400, path + '/' + employee.id, { method: 'PATCH', cookie, body: { employeeCode: 'FMIC99' } });
+        await expect(409, path, { method: 'POST', cookie, body: { ...payload(records[2]), email: employee.email } });
+        await expect(200, path + '/' + employee.id, { method: 'DELETE', cookie });
+        const rerun = cli('migrate-employee-codes');
+        assert.equal(rerun.status, 0, rerun.stderr);
+        const next = await expect(201, path, { method: 'POST', cookie, body: payload(records[2]) });
+        assert.equal(next.body.employee.employeeCode, 'FMIC05');
+      } finally {
+        await db.query('DELETE FROM Employee WHERE id IN (?)', [records]);
       }
     });
 
