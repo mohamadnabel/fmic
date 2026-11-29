@@ -91,6 +91,9 @@ test('simulated mobile GPS, permission denial and desktop location management', 
     const map = admin.page.locator('.leaflet-container').first();
     await map.waitFor();
     await map.locator('svg path').first().waitFor();
+    const tile = map.locator('img.leaflet-tile').first();
+    await tile.waitFor({state:'attached'});
+    assert.equal(await tile.getAttribute('referrerpolicy'),'strict-origin');
     const radius = admin.page.getByLabel('Geofence radius (m)',{exact:true});
     assert.equal(await radius.inputValue(),'150');
     await radius.fill('175');

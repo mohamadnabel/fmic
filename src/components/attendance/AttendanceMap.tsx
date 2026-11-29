@@ -23,6 +23,8 @@ export default function AttendanceMap({ points, onPick }: {
       if(!alive||!container.current) return;
       const map=L.map(container.current,{scrollWheelZoom:false}).setView([24.7136,46.6753],11);
       const tiles=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
+        // OSM requires the referring site. Send only the origin for tile requests.
+        referrerPolicy: "strict-origin",
         attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19,
       }).addTo(map);
       tiles.on("tileerror",()=>setError(true));
