@@ -92,13 +92,12 @@ export function attendanceError(error: unknown) {
 
 export async function sitesFor(user: SessionUser, personal = false) {
   const db = accessDb();
-  const where = personal ? `WHERE EXISTS (SELECT 1 FROM AttendanceAssignment a WHERE a.locationId = l.id AND a.employeeId = ?)
-    OR EXISTS (SELECT 1 FROM AttendanceSession v WHERE v.locationId = l.id AND v.activeEmployeeId = ?)` :
+  const where = personal ? `WHERE l.active OR EXISTS (SELECT 1 FROM AttendanceSession v WHERE v.locationId = l.id AND v.activeEmployeeId = ?)` :
     user.role === "SUPERVISOR" ? `WHERE l.supervisorId = ? OR EXISTS
     (SELECT 1 FROM AttendanceAssignment a WHERE a.locationId = l.id AND ${scope(user, "a.employeeId").sql})` :
     exportsAttendance(user) ? "" : "WHERE EXISTS (SELECT 1 FROM AttendanceAssignment a WHERE a.locationId = l.id AND a.employeeId = ?)";
   const [rows] = await db.execute<(RowDataPacket & Site)[]>(`SELECT ${siteColumns} ${siteJoins} ${where} ORDER BY l.name`,
-    personal ? [user.id, user.id] : user.role === "SUPERVISOR" ? [user.id, ...scope(user, "a.employeeId").values] :
+    personal ? [user.id] : user.role === "SUPERVISOR" ? [user.id, ...scope(user, "a.employeeId").values] :
       exportsAttendance(user) ? [] : [user.id]);
   if (!personal && manages(user)) {
     const [assignments] = await db.query<RowDataPacket[]>("SELECT locationId, employeeId FROM AttendanceAssignment");
@@ -238,6 +237,7 @@ export async function report(user: SessionUser, filters: ReportFilters) {
           now > end + missingDelay() * minuteMs ? "Missing Check-Out" : "Currently Working";
         if (last.checkOut) states.push("Checked Out");
       } else if (onLeave) status = "On Approved Leave";
+      else if (!planned) status = pending.length ? "Pending Correction" : "Location Verification Failed";
       else if (!scheduled.scheduled) status = "Scheduled Day Off";
       else if (now >= end) status = "Absent";
       else status = "Not Checked In";
@@ -255,7 +255,7 @@ export async function report(user: SessionUser, filters: ReportFilters) {
         overtimeMinutes: last?.checkOut && dayVisits.every(visit => !visit.corrected) ?
           Math.max(0, minutes - ((scheduled.scheduled || attendedSchedule) ? plannedMinutes : 0)) : 0,
         status, states, visits: dayVisits, verification: first ? dayVisits.some(v => v.corrected) ? "Corrected" : "GPS" : failed.length ? "Failed" : "—" };
-      if (!overnightCarry && (scheduled.scheduled || attendedSchedule) && !onLeave) scheduledRows.add(row);
+      if (!overnightCarry && ((planned && scheduled.scheduled) || attendedSchedule) && !onLeave) scheduledRows.add(row);
       if (!filters.status || states.some(value => value === filters.status)) {
         rows.push(row);
         for (const location of new Map(matchingSites.map(location=>[location.id,location])).values()) {
@@ -264,7 +264,8 @@ export async function report(user: SessionUser, filters: ReportFilters) {
           const stats = locationStats.get(location.id) ?? {scheduled:0,arrived:0,present:0,late:0,notCheckedIn:0,assigned:new Set<string>()};
           if (available.some(assignment=>assignment.id===location.id)) stats.assigned.add(employee.id);
           const atSite = dayVisits.filter(visit => visit.locationId === location.id);
-          const expected = !overnightCarry && shift(location,day).scheduled && !onLeave;
+          const expected = !overnightCarry && shift(location,day).scheduled && !onLeave &&
+            (atSite.length > 0 || available.some(assignment=>assignment.id===location.id));
           if (expected) {
             stats.scheduled++;
             if (atSite.length) stats.arrived++;

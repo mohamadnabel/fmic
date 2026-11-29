@@ -48,7 +48,7 @@ export const scheduleTime = (minute: number) => `${String(Math.floor(minute/60))
 export const asMinute = (time: string) => { const [hour, minute] = time.split(":").map(Number); return hour*60+minute; };
 
 export type ClockData = { sites: Site[]; latest: Visit | null; visits: Visit[]; serverTime: string; missingDelay?: number;
-  lastVerification: {kind:string; distance:number | null} | null };
+  lastVerification: {kind:string; locationId:string; distance:number | null} | null };
 export type ReportData = { rows: AttendanceRow[]; total: number; summary: Record<string,number>;
   trends: {day:string;checkedIn:number;onTime:number;late:number;minutes:number}[];
   byLocation: {id:string;name:string;active:boolean;supervisorName:string|null;assigned:number;present:number;late:number;notCheckedIn:number;percentage:number}[];

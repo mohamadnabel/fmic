@@ -31,7 +31,8 @@ export async function POST(req: Request) {
   const user = auth.user;
   const body = await jsonBody(req);
   if (!body) return problem("Enter work location details.", 400);
-  const { id, type, latitude, longitude, active, supervisorId, employeeIds, days, startMinute, endMinute, breakMinutes, graceMinutes } = body;
+  const { id, type, latitude, longitude, active, supervisorId, days, startMinute, endMinute, breakMinutes, graceMinutes } = body;
+  const employeeIds = body.employeeIds;
   const radius = body.radius ?? defaultRadius();
   const { name, project, address, notes } = body;
   const bounded = (v: unknown, min: number, max: number) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
@@ -42,12 +43,12 @@ export async function POST(req: Request) {
     typeof project !== "string" || project.length > 191 || typeof address !== "string" || !address.trim() || address.length > 500 ||
     typeof notes !== "string" || notes.length > 1000 || !bounded(latitude, -90, 90) || !bounded(longitude, -180, 180) ||
     !integer(radius, 10, 5000) || typeof active !== "boolean" || (supervisorId !== null && (typeof supervisorId !== "string" || supervisorId.length > 191)) ||
-    !Array.isArray(employeeIds) || employeeIds.length > 1000 || employeeIds.some(v => typeof v !== "string" || !v || v.length > 191) ||
+    (employeeIds !== undefined && (!Array.isArray(employeeIds) || employeeIds.length > 1000 ||
+      employeeIds.some(v => typeof v !== "string" || !v || v.length > 191))) ||
     !integer(days, 1, 127) || !integer(startMinute, 0, 1439) || !integer(endMinute, 0, 1439) || !shiftMinutes ||
     !integer(breakMinutes, 0, shiftMinutes - 1) || !integer(graceMinutes, 0, shiftMinutes - 1)) {
     return problem("Check the location, geofence, assignments and shift fields.", 400);
   }
-  const ids = [...new Set<string>(employeeIds)];
   const siteId = typeof id === "string" ? id : randomUUID();
 
   try {
@@ -63,6 +64,7 @@ export async function POST(req: Request) {
       const [prior] = await db.execute<RowDataPacket[]>("SELECT employeeId FROM AttendanceAssignment WHERE locationId=?", [siteId]);
       const [[oldSchedule]] = await db.execute<RowDataPacket[]>("SELECT * FROM AttendanceSchedule WHERE locationId=?", [siteId]);
       const assignedBefore = new Set(prior.map(row => String(row.employeeId)));
+      const ids = employeeIds === undefined ? [...assignedBefore] : [...new Set<string>(employeeIds)];
       const added = ids.filter(employeeId => !assignedBefore.has(employeeId));
       if (added.length) {
         const [employees] = await db.query<RowDataPacket[]>("SELECT id FROM Employee WHERE id IN (?) AND isActive", [added]);

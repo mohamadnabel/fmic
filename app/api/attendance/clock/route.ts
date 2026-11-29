@@ -14,7 +14,7 @@ export async function GET(req: Request) {
       SELECT ${sessionColumns} FROM AttendanceSession v WHERE v.employeeId=?
       ORDER BY v.checkOut IS NULL DESC,v.checkIn DESC LIMIT 20`, [auth.user.id]);
     const latest = visits[0] ?? null;
-    const [events] = await accessDb().execute<RowDataPacket[]>(`SELECT kind,distance FROM AttendanceEvent
+    const [events] = await accessDb().execute<RowDataPacket[]>(`SELECT kind,distance,locationId FROM AttendanceEvent
       WHERE employeeId=? AND recordedAt >= TIMESTAMPADD(DAY,-1,UTC_TIMESTAMP(3)) AND kind <> 'CORRECTED'
       ORDER BY recordedAt DESC LIMIT 1`, [auth.user.id]);
     after(pruneGpsWhenDue);
@@ -47,8 +47,7 @@ export async function POST(req: Request) {
         return problem("No matching check-in is open.", 409);
       }
       const [[site]] = await db.execute<(RowDataPacket & Site)[]>(`SELECT ${siteColumns} ${siteJoins}
-        WHERE l.id=? AND (? = 'OUT' OR (l.active AND EXISTS
-          (SELECT 1 FROM AttendanceAssignment a WHERE a.locationId=l.id AND a.employeeId=?)))`, [locationId, action, user.id]);
+        WHERE l.id=? AND (? = 'OUT' OR l.active) FOR SHARE`, [locationId, action]);
       if (!site) return problem("This location is not authorized for your attendance.", 403);
       const distance = distanceMeters(latitude, longitude, site.latitude, site.longitude);
       const invalid = readingAt > now + 5000 || now - readingAt > gpsFreshSeconds() * 1000 ? "Stale GPS reading. Try again." :

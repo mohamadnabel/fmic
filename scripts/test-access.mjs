@@ -294,14 +294,19 @@ test('employee sign-in, session revocation, and role/employee isolation', async 
       await expect(401,module+'/clock');
       for(const role of ['ACCOUNTING','TECHNICIAN','SUPERVISOR']) await send(role,403,'/locations',schedule);
       const site=(await send('CEO',201,'/locations',schedule)).body.id;
-      const other=(await send('ADMIN',201,'/locations',{...schedule,name:'Test project',type:'PROJECT_SITE',employeeIds:[tech.id]})).body.id;
-      const denied=(await send('ADMIN',201,'/locations',{...schedule,name:'Restricted project',employeeIds:[unassigned.id]})).body.id;
+      const other=(await send('ADMIN',201,'/locations',{...schedule,name:'Test project',type:'PROJECT_SITE',employeeIds:[unassigned.id]})).body.id;
+      const openSite=(await send('ADMIN',201,'/locations',{...schedule,name:'Open site',employeeIds:undefined})).body.id;
+      const denied=(await send('ADMIN',201,'/locations',{...schedule,name:'Inactive project',active:false,employeeIds:undefined})).body.id;
       const punch=(locationId=site, overrides={})=>({
         action:'IN',locationId,requestId:randomUUID(),latitude:schedule.latitude,longitude:schedule.longitude,
         accuracy:5,readingAt:Date.now(),...overrides,
       });
+      const clockSites=(await query('TECHNICIAN',200,'/clock')).body.sites;
+      assert.ok(clockSites.some(location=>location.id===other));
+      assert.ok(clockSites.some(location=>location.id===openSite));
+      assert.ok(!clockSites.some(location=>location.id===denied));
       await send('TECHNICIAN',403,'/clock',punch(denied));
-      await send('TECHNICIAN',422,'/clock',punch(site,{latitude:25}));
+      await send('TECHNICIAN',422,'/clock',punch(openSite,{latitude:25}));
       await send('TECHNICIAN',422,'/clock',punch(site,{accuracy:5000}));
       await send('TECHNICIAN',422,'/clock',punch(site,{readingAt:Date.now()-600000}));
       await send('TECHNICIAN',400,'/clock',punch(site,{latitude:91}));

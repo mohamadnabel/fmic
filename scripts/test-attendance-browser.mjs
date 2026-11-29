@@ -55,7 +55,7 @@ async function open(browser, role, { mobile = true, language = 'en', allow = tru
       '/api/overtime': {logs:[]},
       '/api/leaves': {leaves:[]},
       '/api/accounts': {accounts:[]},
-      '/api/attendance/clock': {sites:[site],latest:visit,visits:visit?[visit]:[],serverTime:new Date().toISOString(),lastVerification:visit?{kind:'IN',distance:0}:null},
+      '/api/attendance/clock': {sites:[{...site,id:'far-site',name:'Distant project',type:'PROJECT_SITE',latitude:25},site],latest:visit,visits:visit?[visit]:[],serverTime:new Date().toISOString(),lastVerification:visit?{kind:'IN',distance:0,locationId:visit.locationId}:null},
       '/api/attendance/locations': {sites:[site],defaultRadius:150},
       '/api/attendance/corrections': {corrections:[],hasMore:false,locations:[site]},
       '/api/attendance': {rows:[],total:0,summary:{checkedIn:0,working:0,late:0,minutes:0},trends:[],byLocation:[],events:[],audit:[]},
@@ -74,6 +74,12 @@ test('simulated mobile GPS, permission denial and desktop location management', 
   });
   try {
     const mobile = await open(browser,'TECHNICIAN');
+    await mobile.page.getByRole('button',{name:'Find nearby locations',exact:true}).click();
+    await mobile.page.getByText(/Closest work location.*Riyadh Warehouse/).waitFor();
+    await mobile.page.getByText(/outside the selected location/).waitFor();
+    assert.equal(mobile.punches.length,0);
+    await mobile.page.getByRole('button',{name:'Select closest location'}).click();
+    await mobile.page.getByText(/inside the selected location/).waitFor();
     await mobile.page.getByRole('button',{name:'Check In',exact:true}).click();
     await mobile.page.getByText('Check-in recorded.',{exact:true}).waitFor();
     assert.equal(mobile.punches[0].latitude,latitude);

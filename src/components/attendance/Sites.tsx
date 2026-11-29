@@ -81,8 +81,10 @@ export default function Sites({employees,notify,onChange}:{
               account.employeeId===employee.id&&account.role==="SUPERVISOR"&&account.enabled&&account.isActive))
               .map(employee=><option value={employee.id} key={employee.id}>{employee.fullName} · {employee.employeeCode}</option>)}
           </select></label>
-          <fieldset className="fmic-assignment min-w-0">
-            <legend>{t("Assigned employees")} ({form.employeeIds.length})</legend>
+          <p className="fmic-muted">{t("All employees can check in at active locations when they are inside the geofence.")}</p>
+          {form.id && <details className="fmic-assignment min-w-0">
+            <summary>{t("Scheduled employees (optional)")} ({form.employeeIds.length})</summary>
+            <p className="fmic-muted">{t("Use this list for scheduled attendance and absence reporting.")}</p>
             <input type="search" aria-label={t("Search employees")} value={search} onChange={e=>setSearch(e.target.value)}/>
             <div className="mt-2 max-h-52 space-y-2 overflow-auto">{employees.filter(e=>(e.isActive||form.employeeIds.includes(e.id))&&
               `${e.fullName} ${e.employeeCode}`.toLowerCase().includes(search.toLowerCase())).map(e=><label className="fmic-check" key={e.id}>
@@ -90,7 +92,7 @@ export default function Sites({employees,notify,onChange}:{
                 [...form.employeeIds,e.id]:form.employeeIds.filter(id=>id!==e.id))}/>
               <span>{e.fullName} · {e.employeeCode}</span>
             </label>)}</div>
-          </fieldset>
+          </details>}
           <label>{t("Notes")}<textarea dir="auto" value={form.notes} maxLength={1000} onChange={e=>set("notes",e.target.value)}
             className={controlClass+" mt-1 w-full"} rows={2}/></label>
           <label className="fmic-check"><input type="checkbox" checked={form.active} onChange={e=>set("active",e.target.checked)}/>{t("Active")}</label>
@@ -102,13 +104,13 @@ export default function Sites({employees,notify,onChange}:{
     <Panel title={t("Work locations")} action={<button className="fmic-primary" disabled={!query.data||Boolean(form)} onClick={()=>open()}>{t("New work location")}</button>}>
       {query.error?<p role="alert" className="fmic-error">{t(query.error)} <button className="fmic-secondary" onClick={query.reload}>{t("Retry")}</button></p>:
         !query.data?<div className="fmic-skeleton h-24" role="status" aria-label={t("Loading locations")}/>:
-        !query.data.sites.length?<p className="fmic-muted">{t("Add a work location and assign employees to enable attendance.")}</p>:
+        !query.data.sites.length?<p className="fmic-muted">{t("Add a work location to enable attendance.")}</p>:
         <div className="space-y-4">
           {!form&&<AttendanceMap points={points}/>}
           <ul className="grid gap-3 lg:grid-cols-2">{query.data.sites.map(site=><li key={site.id} className="min-w-0 rounded-xl border border-slate-200 p-4">
             <div className="flex items-center gap-2"><MapPin size={19} className="shrink-0 text-teal-700"/><h3 className="break-words font-semibold">{site.name}</h3></div>
             <p className="fmic-muted mt-1 break-words">{t(site.type)} · {site.address} · {site.radius} m</p>
-            <p className="fmic-muted mt-1">{scheduleTime(site.startMinute)}–{scheduleTime(site.endMinute)} · {site.employeeIds?.length} {t("Assigned employees")}</p>
+            <p className="fmic-muted mt-1">{scheduleTime(site.startMinute)}–{scheduleTime(site.endMinute)} · {site.employeeIds?.length} {t("Scheduled employees")}</p>
             <p className="fmic-muted">{t(site.active?"Active":"Inactive")} · {site.supervisorName??t("No supervisor assigned")}</p>
             <button className="fmic-secondary mt-3" onClick={()=>open(site)}>{t("Edit")}</button>
           </li>)}</ul>

@@ -783,7 +783,20 @@ const arabic: Record<string, string> = {
   "Fullscreen map": "خريطة بملء الشاشة",
   "GPS accuracy: {meters} m": "دقة الموقع: {meters} م",
   "Advanced Settings": "الإعدادات المتقدمة",
-  "Close map": "إغلاق الخريطة"
+  "Close map": "إغلاق الخريطة",
+  "All employees can check in at active locations when they are inside the geofence.": "يمكن لجميع الموظفين تسجيل الحضور في المواقع النشطة عند وجودهم داخل النطاق الجغرافي.",
+  "Scheduled employees (optional)": "الموظفون المجدولون (اختياري)",
+  "Use this list for scheduled attendance and absence reporting.": "استخدم هذه القائمة لتقارير الحضور المجدول والغياب.",
+  "Add a work location to enable attendance.": "أضف موقع عمل لتفعيل تسجيل الحضور.",
+  "No active work locations": "لا توجد مواقع عمل نشطة",
+  "Find nearby locations": "البحث عن مواقع قريبة",
+  "Finding nearby locations…": "جارٍ البحث عن مواقع قريبة…",
+  "Closest work location": "أقرب موقع عمل",
+  "Select closest location": "اختر أقرب موقع",
+  "You appear to be inside the selected location’s check-in area.": "يبدو أنك داخل نطاق تسجيل الحضور للموقع المحدد.",
+  "You appear to be outside the selected location’s check-in area.": "يبدو أنك خارج نطاق تسجيل الحضور للموقع المحدد.",
+  "Estimated from your last location reading. Check-in requests fresh GPS.": "المسافة تقديرية بناءً على آخر قراءة لموقعك. يتم التحقق من موقعك مجددًا عند تسجيل الحضور.",
+  "Location is requested when you find nearby sites, check in, or check out.": "يُطلب موقعك عند البحث عن المواقع القريبة أو تسجيل الحضور أو الانصراف."
 };
 
 export default arabic;
