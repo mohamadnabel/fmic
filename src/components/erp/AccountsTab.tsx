@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "./Language";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { roles, type AppRole } from "@/src/lib/access-policy";
 import { EmptyState, Panel, StatusBadge, type EmployeeItem } from "./types";
@@ -10,6 +12,7 @@ type Assignment = { supervisorId: string; employeeId: string };
 export default function AccountsTab({ employees, ownId, notify }: {
   employees: EmployeeItem[]; ownId: string; notify: (type: "success" | "error", message: string) => void;
 }) {
+  const t = useTranslation();
   const [data, setData] = useState<{ accounts: Account[]; assignments: Assignment[] }>();
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -74,26 +77,26 @@ export default function AccountsTab({ employees, ownId, notify }: {
   });
 
   return <div className="space-y-5">
-    {draft && <Panel title={creating ? "Create an account" : `Manage ${byId.get(draft.employeeId)?.fullName ?? "account"}`}>
+    {draft && <Panel title={creating ? t("Create an account") : t("Manage {name}", { name: byId.get(draft.employeeId)?.fullName ?? "" })}>
       <form className="fmic-form max-w-2xl" onSubmit={save} key={creating ? "new" : draft.employeeId}>
-        {creating && <label>Employee<select required value={draft.employeeId} onChange={e => {
+        {creating && <label>{t("Employee")}<select required value={draft.employeeId} onChange={e => {
           setDraft({ ...draft, employeeId: e.target.value });
           setAssigned(ids => ids.filter(id => id !== e.target.value));
         }}>
-          <option value="">Select an employee</option>
+          <option value="">{t("Select an employee")}</option>
           {available.map(e => <option key={e.id} value={e.id}>{e.fullName} · {e.employeeCode}</option>)}
         </select></label>}
-        <label>Role<select value={draft.role} onChange={e => setDraft({ ...draft, role: e.target.value as AppRole })}>
-          {roles.map(role => <option key={role}>{role}</option>)}
+        <label>{t("Role")}<select value={draft.role} onChange={e => setDraft({ ...draft, role: e.target.value as AppRole })}>
+          {roles.map(role => <option key={role} value={role}>{t(role)}</option>)}
         </select></label>
         <label className="fmic-check"><input type="checkbox" checked={Boolean(draft.enabled)}
-          disabled={!draft.isActive} onChange={e => setDraft({ ...draft, enabled: e.target.checked })} /> Sign-in enabled</label>
-        <label>{creating ? "Temporary password" : "Reset password (optional)"}<input name="password" type="password"
+          disabled={!draft.isActive} onChange={e => setDraft({ ...draft, enabled: e.target.checked })} /> {t("Sign-in enabled")}</label>
+        <label>{creating ? t("Temporary password") : t("Reset password (optional)")}<input name="password" type="password"
           required={creating} minLength={14} autoComplete="new-password" /></label>
-        <p className="fmic-muted">Share the temporary password privately. The employee must change it at sign-in.</p>
+        <p className="fmic-muted">{t("Share the temporary password privately. The employee must change it at sign-in.")}</p>
         {draft.role === "SUPERVISOR" && <fieldset className="fmic-assignment">
-          <legend>Assigned employees ({assigned.length})</legend>
-          <input type="search" aria-label="Search assignment candidates" placeholder="Find employees" value={assignmentSearch}
+          <legend>{t("Assigned employees (")}{assigned.length})</legend>
+          <input type="search" aria-label={t("Search assignment candidates")} placeholder={t("Find employees")} value={assignmentSearch}
             onChange={e => setAssignmentSearch(e.target.value)} />
           <div className="mt-3 max-h-52 overflow-auto">
             {employees.filter(e => e.id !== draft.employeeId && `${e.fullName} ${e.employeeCode}`.toLowerCase().includes(assignmentSearch.toLowerCase()))
@@ -103,29 +106,29 @@ export default function AccountsTab({ employees, ownId, notify }: {
           </div>
         </fieldset>}
         <div className="flex gap-3">
-          <button className="fmic-primary" disabled={busy}>{busy ? "Saving…" : "Save account"}</button>
-          <button type="button" className="fmic-secondary" disabled={busy} onClick={() => setDraft(null)}>Cancel</button>
+          <button className="fmic-primary" disabled={busy}>{busy ? t("Saving…") : t("Save account")}</button>
+          <button type="button" className="fmic-secondary" disabled={busy} onClick={() => setDraft(null)}>{t("Cancel")}</button>
         </div>
       </form>
     </Panel>}
-    <Panel title="Employee accounts" subtitle="Manage sign-in access and supervisor assignments."
-      action={<button className="fmic-primary" disabled={!available.length || busy} onClick={() => open()}>Create account</button>}>
-      <input className="fmic-input mb-4 w-full sm:w-auto" type="search" aria-label="Search accounts" placeholder="Search accounts"
+    <Panel title={t("Employee accounts")} subtitle={t("Manage sign-in access and supervisor assignments.")}
+      action={<button className="fmic-primary" disabled={!available.length || busy} onClick={() => open()}>{t("Create account")}</button>}>
+      <input className="fmic-input mb-4 w-full sm:w-auto" type="search" aria-label={t("Search accounts")} placeholder={t("Search accounts")}
         value={search} onChange={e => setSearch(e.target.value)} />
-      {error ? <p role="alert">{error} <button className="fmic-secondary" onClick={() => void load()}>Retry</button></p> :
-        !data ? <div className="fmic-skeleton h-36" role="status"><span className="sr-only">Loading accounts</span></div> :
-          !matching?.length ? <EmptyState title="No accounts found" detail="Create an account or clear your search." /> :
+      {error ? <p role="alert">{t(error)} <button className="fmic-secondary" onClick={() => void load()}>{t("Retry")}</button></p> :
+        !data ? <div className="fmic-skeleton h-36" role="status"><span className="sr-only">{t("Loading accounts")}</span></div> :
+          !matching?.length ? <EmptyState title={t("No accounts found")} detail={t("Create an account or clear your search.")} /> :
             <div className="overflow-x-auto"><table className="fmic-table w-full min-w-[30rem]">
-              <thead><tr><th>Employee</th><th>Role</th><th>Sign-in status</th><th>Action</th></tr></thead>
+              <thead><tr><th>{t("Employee")}</th><th>{t("Role")}</th><th>{t("Sign-in status")}</th><th>{t("Action")}</th></tr></thead>
               <tbody>{matching.map(account => {
                 const employee = byId.get(account.employeeId);
                 return <tr key={account.employeeId}>
                   <td><strong>{employee?.fullName ?? account.employeeId}</strong><div className="fmic-muted">{employee?.employeeCode}</div></td>
-                  <td>{account.role}</td>
+                  <td>{t(account.role)}</td>
                   <td><StatusBadge status={account.enabled && account.isActive ? "ACTIVE" : "INACTIVE"} />
-                    {Boolean(account.mustChangePassword) && <div className="fmic-muted">Password change required</div>}</td>
-                  <td>{account.employeeId === ownId ? "Your account" : <button className="fmic-secondary"
-                    disabled={busy} onClick={() => open({ ...account, enabled: Boolean(account.enabled && account.isActive) })}>Manage</button>}</td>
+                    {Boolean(account.mustChangePassword) && <div className="fmic-muted">{t("Password change required")}</div>}</td>
+                  <td>{account.employeeId === ownId ? t("Your account") : <button className="fmic-secondary"
+                    disabled={busy} onClick={() => open({ ...account, enabled: Boolean(account.enabled && account.isActive) })}>{t("Manage")}</button>}</td>
                 </tr>;
               })}</tbody>
             </table></div>}

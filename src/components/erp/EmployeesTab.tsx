@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "./Language";
+
 import React, { useMemo, useState } from "react";
 import {
     EmployeeItem,
@@ -42,6 +44,7 @@ export default function EmployeesTab({
     onRefresh,
     onNotify,
 }: EmployeesTabProps) {
+    const t = useTranslation();
     const [profile, setProfile] = useState<EmployeeItem | null>(null);
     const [search, setSearch] = useState("");
     const options = useMemo(() => ({
@@ -148,7 +151,7 @@ export default function EmployeesTab({
 
     async function handleDeleteEmployee(emp: EmployeeItem) {
         const confirmed = window.confirm(
-            `Delete ${emp.fullName} (${emp.employeeCode})? This cannot be undone.`
+            t("Delete {name} ({code})? This cannot be undone.", { name: emp.fullName, code: emp.employeeCode })
         );
         if (!confirmed) return;
 
@@ -177,11 +180,11 @@ export default function EmployeesTab({
     function employeeActions(employee: EmployeeItem) {
         if (!canManage) return null;
         return <div className="flex justify-end gap-2">
-            <button type="button" className="fmic-secondary" onClick={() => openEditEmployee(employee)}>Edit</button>
+            <button type="button" className="fmic-secondary" onClick={() => openEditEmployee(employee)}>{t("Edit")}</button>
             <button type="button" disabled={deletingEmployeeId === employee.id}
                 onClick={() => void handleDeleteEmployee(employee)}
                 className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100">
-                {deletingEmployeeId === employee.id ? "Deleting…" : "Delete"}
+                {deletingEmployeeId === employee.id ? t("Deleting…") : t("Delete")}
             </button>
         </div>;
     }
@@ -194,12 +197,12 @@ export default function EmployeesTab({
                         title={
                             editingEmployee
                                 ? `Adjust employee (${editingEmployee.employeeCode})`
-                                : "Add employee"
+                                : t("Add employee")
                         }
                         subtitle={
                             editingEmployee
-                                ? "Update employee profile, department, and compensation"
-                                : "Create a new employee record"
+                                ? t("Update employee profile, department, and compensation")
+                                : t("Create a new employee record")
                         }
                         action={
                             <button
@@ -210,7 +213,7 @@ export default function EmployeesTab({
                                 }}
                                 className="cursor-pointer rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                             >
-                                Close
+                                {t("Close")}
                             </button>
                         }
                     >
@@ -219,7 +222,7 @@ export default function EmployeesTab({
                                 onSubmit={handleSaveEmployeeEdit}
                                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                             >
-                                <Field label="Full name">
+                                <Field label={t("Full name")}>
                                     <input
                                         required
                                         className={inputClass}
@@ -227,7 +230,7 @@ export default function EmployeesTab({
                                         onChange={(e) => setEditName(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Email">
+                                <Field label={t("Email")}>
                                     <input
                                         required
                                         type="email"
@@ -236,24 +239,24 @@ export default function EmployeesTab({
                                         onChange={(e) => setEditEmail(e.target.value)}
                                     />
                                 </Field>
-                                <EmployeePicker label="Nationality" value={editNationality} onChange={setEditNationality} options={options.nationality} />
-                                <Field label="Iqama / National ID">
+                                <EmployeePicker label={t("Nationality")} value={editNationality} onChange={setEditNationality} options={options.nationality} />
+                                <Field label={t("Iqama / National ID")}>
                                     <input
                                         className={inputClass}
                                         value={editIdNumber}
                                         onChange={(e) => setEditIdNumber(e.target.value)}
                                     />
                                 </Field>
-                                <EmployeePicker label="Job title" value={editJobTitle} onChange={setEditJobTitle} options={options.jobTitle} />
-                                <EmployeePicker label="Department" value={editDepartment} onChange={setEditDepartment} options={options.department} />
-                                <Field label="IBAN">
+                                <EmployeePicker label={t("Job title")} value={editJobTitle} onChange={setEditJobTitle} options={options.jobTitle} />
+                                <EmployeePicker label={t("Department")} value={editDepartment} onChange={setEditDepartment} options={options.department} />
+                                <Field label={t("IBAN")}>
                                     <input
                                         className={inputClass}
                                         value={editIban}
                                         onChange={(e) => setEditIban(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Basic salary (SAR)">
+                                <Field label={t("Basic salary (SAR)")}>
                                     <input
                                         required
                                         type="number"
@@ -263,7 +266,7 @@ export default function EmployeesTab({
                                         onChange={(e) => setEditBasicSalary(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Housing allowance (SAR)">
+                                <Field label={t("Housing allowance (SAR)")}>
                                     <input
                                         type="number"
                                         step="0.01"
@@ -272,7 +275,7 @@ export default function EmployeesTab({
                                         onChange={(e) => setEditHousing(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Transport allowance (SAR)">
+                                <Field label={t("Transport allowance (SAR)")}>
                                     <input
                                         type="number"
                                         step="0.01"
@@ -281,7 +284,7 @@ export default function EmployeesTab({
                                         onChange={(e) => setEditTransport(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Status">
+                                <Field label={t("Status")}>
                                     <select
                                         className={inputClass}
                                         value={editIsActive ? "ACTIVE" : "INACTIVE"}
@@ -289,8 +292,8 @@ export default function EmployeesTab({
                                             setEditIsActive(e.target.value === "ACTIVE")
                                         }
                                     >
-                                        <option value="ACTIVE">ACTIVE</option>
-                                        <option value="INACTIVE">INACTIVE</option>
+                                        <option value="ACTIVE">{t("ACTIVE")}</option>
+                                        <option value="INACTIVE">{t("INACTIVE")}</option>
                                     </select>
                                 </Field>
                                 <div className="flex justify-end gap-2 sm:col-span-2 lg:col-span-3">
@@ -299,7 +302,7 @@ export default function EmployeesTab({
                                         disabled={savingEdit}
                                         className={primaryBtnClass}
                                     >
-                                        {savingEdit ? "Saving..." : "Save changes"}
+                                        {savingEdit ? t("Saving...") : t("Save changes")}
                                     </button>
                                 </div>
                             </form>
@@ -339,7 +342,7 @@ export default function EmployeesTab({
                                 }}
                                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                             >
-                                <Field label="Employee code">
+                                <Field label={t("Employee code")}>
                                     <input
                                         required
                                         className={inputClass}
@@ -348,7 +351,7 @@ export default function EmployeesTab({
                                         placeholder="EMP-001"
                                     />
                                 </Field>
-                                <Field label="Full name">
+                                <Field label={t("Full name")}>
                                     <input
                                         required
                                         className={inputClass}
@@ -356,7 +359,7 @@ export default function EmployeesTab({
                                         onChange={(e) => setEmpName(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Email">
+                                <Field label={t("Email")}>
                                     <input
                                         required
                                         type="email"
@@ -365,24 +368,24 @@ export default function EmployeesTab({
                                         onChange={(e) => setEmpEmail(e.target.value)}
                                     />
                                 </Field>
-                                <EmployeePicker label="Nationality" value={empNationality} onChange={setEmpNationality} options={options.nationality} />
-                                <Field label="Iqama / National ID">
+                                <EmployeePicker label={t("Nationality")} value={empNationality} onChange={setEmpNationality} options={options.nationality} />
+                                <Field label={t("Iqama / National ID")}>
                                     <input
                                         className={inputClass}
                                         value={empIdNumber}
                                         onChange={(e) => setEmpIdNumber(e.target.value)}
                                     />
                                 </Field>
-                                <EmployeePicker label="Job title" value={empJobTitle} onChange={setEmpJobTitle} options={options.jobTitle} />
-                                <EmployeePicker label="Department" value={empDepartment} onChange={setEmpDepartment} options={options.department} />
-                                <Field label="IBAN">
+                                <EmployeePicker label={t("Job title")} value={empJobTitle} onChange={setEmpJobTitle} options={options.jobTitle} />
+                                <EmployeePicker label={t("Department")} value={empDepartment} onChange={setEmpDepartment} options={options.department} />
+                                <Field label={t("IBAN")}>
                                     <input
                                         className={inputClass}
                                         value={empIban}
                                         onChange={(e) => setEmpIban(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Basic salary (SAR)">
+                                <Field label={t("Basic salary (SAR)")}>
                                     <input
                                         required
                                         type="number"
@@ -392,7 +395,7 @@ export default function EmployeesTab({
                                         onChange={(e) => setEmpBasicSalary(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Housing allowance (SAR)">
+                                <Field label={t("Housing allowance (SAR)")}>
                                     <input
                                         type="number"
                                         step="0.01"
@@ -401,7 +404,7 @@ export default function EmployeesTab({
                                         onChange={(e) => setEmpHousing(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Transport allowance (SAR)">
+                                <Field label={t("Transport allowance (SAR)")}>
                                     <input
                                         type="number"
                                         step="0.01"
@@ -412,7 +415,7 @@ export default function EmployeesTab({
                                 </Field>
                                 <div className="flex items-end justify-end sm:col-span-2">
                                     <button type="submit" className={primaryBtnClass}>
-                                        Create employee
+                                        {t("Create employee")}
                                     </button>
                                 </div>
                             </form>
@@ -422,16 +425,16 @@ export default function EmployeesTab({
             )}
 
             <Panel
-                title="Employees"
-                subtitle={`${filteredEmployees.length} records`}
+                title={t("Employees")}
+                subtitle={t("{count} records", { count: filteredEmployees.length })}
                 action={
                     <div className="flex flex-wrap items-center gap-2">
                         <input
                             type="search"
-                            aria-label="Search employees"
+                            aria-label={t("Search employees")}
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search employees..."
+                            placeholder={t("Search employees...")}
                             className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 outline-none focus:border-teal-500"
                         />
                         {canManage && <button
@@ -442,7 +445,7 @@ export default function EmployeesTab({
                             }}
                             className={primaryBtnClass}
                         >
-                            {showForm ? "Close form" : "+ Add employee"}
+                            {showForm ? t("Close form") : t("+ Add employee")}
                         </button>}
                     </div>
                 }
@@ -451,7 +454,7 @@ export default function EmployeesTab({
                     {filteredEmployees.map(emp => <li key={emp.id} className="space-y-3 py-3">
                         <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                                <button className="text-left font-semibold text-teal-800 hover:underline" onClick={() => setProfile(emp)}>{emp.fullName}</button>
+                                <button className="text-start font-semibold text-teal-800 hover:underline" onClick={() => setProfile(emp)}>{emp.fullName}</button>
                                 <p className="fmic-muted break-all">{emp.employeeCode}</p>
                                 <p className="fmic-muted">{[emp.jobTitle, emp.department].filter(Boolean).join(" · ")}</p>
                             </div>
@@ -460,16 +463,16 @@ export default function EmployeesTab({
                         {employeeActions(emp)}
                     </li>)}
                 </ul>
-                {!filteredEmployees.length && <EmptyState title="No employees found" detail="Adjust your search to find an employee." />}
+                {!filteredEmployees.length && <EmptyState title={t("No employees found")} detail={t("Adjust your search to find an employee.")} />}
                 {filteredEmployees.length > 0 && <div className="hidden overflow-x-auto md:block">
-                    <table className="w-full min-w-[760px] text-left text-sm">
+                    <table className="w-full min-w-[760px] text-start text-sm">
                         <thead>
                             <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
-                                <th className="pb-3">Employee</th>
-                                <th className="pb-3">Job title / Department</th>
-                                <th className="pb-3">Basic salary</th>
-                                <th className="pb-3">Status</th>
-                                {canManage && <th className="pb-3 text-right">Actions</th>}
+                                <th className="pb-3">{t("Employee")}</th>
+                                <th className="pb-3">{t("Job title / Department")}</th>
+                                <th className="pb-3">{t("Basic salary")}</th>
+                                <th className="pb-3">{t("Status")}</th>
+                                {canManage && <th className="pb-3 text-end">{t("Actions")}</th>}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -507,7 +510,7 @@ export default function EmployeesTab({
                                             status={emp.isActive !== false ? "ACTIVE" : "INACTIVE"}
                                         />
                                     </td>
-                                    {canManage && <td className="py-3.5 text-right">{employeeActions(emp)}</td>}
+                                    {canManage && <td className="py-3.5 text-end">{employeeActions(emp)}</td>}
                                 </tr>
                             ))}
                         </tbody>

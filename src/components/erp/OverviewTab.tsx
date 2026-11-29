@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "./Language";
+
 import React, { useMemo } from "react";
 import { CalendarDays, Clock3, Users, Wallet } from "lucide-react";
 import {
@@ -59,6 +61,7 @@ export default function OverviewTab({
     pendingLeaves,
     onSelectTab,
 }: OverviewTabProps) {
+    const t = useTranslation();
     const activeEmployeeRows = useMemo(
         () => employees.filter((e) => e.isActive !== false),
         [employees]
@@ -212,13 +215,13 @@ export default function OverviewTab({
                 <div>
                     <div className="flex items-start justify-between gap-3">
                         <div>
-                            <button type="button" onClick={() => onSelectTab?.("employees")} className="text-left text-sm font-semibold text-teal-800 underline-offset-4 hover:underline">
-                                {personal ? "My employee profile" : "Active employees"}
+                            <button type="button" onClick={() => onSelectTab?.("employees")} className="text-start text-sm font-semibold text-teal-800 underline-offset-4 hover:underline">
+                                {personal ? t("My employee profile") : t("Active employees")}
                             </button>
                             <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                                 {activeEmployeesCount}
                             </p>
-                            <p className="mt-1 text-xs text-slate-400">{personal ? "Personal records" : "In your workspace"}</p>
+                            <p className="mt-1 text-xs text-slate-400">{personal ? t("Personal records") : t("In your workspace")}</p>
                         </div>
                         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-sm font-bold text-emerald-700">
                             <Users size={19} aria-hidden="true" />
@@ -227,10 +230,10 @@ export default function OverviewTab({
 
                     <div className="mt-4 border-t border-slate-100 pt-3">
                         <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                            By employee
+                            {t("By employee")}
                         </p>
                         {activeEmployeeRows.length > 0 ? (
-                            <ul className="max-h-40 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                            <ul className="max-h-40 space-y-1.5 overflow-y-auto pe-1 text-xs">
                                 {activeEmployeeRows.map((emp) => (
                                     <li
                                         key={emp.id}
@@ -240,13 +243,13 @@ export default function OverviewTab({
                                             {emp.fullName}
                                         </span>
                                         <span className="shrink-0 text-[11px] text-slate-500">
-                                            {emp.department || "Active"}
+                                            {emp.department || t("Active")}
                                         </span>
                                     </li>
                                 ))}
                             </ul>
                         ) : (
-                            <p className="text-xs text-slate-400">No active employees</p>
+                            <p className="text-xs text-slate-400">{t("No active employees")}</p>
                         )}
                     </div>
                 </div>
@@ -259,13 +262,13 @@ export default function OverviewTab({
                 <div>
                     <div className="flex items-start justify-between gap-3">
                         <div>
-                            <button type="button" onClick={() => onSelectTab?.("custody")} className="text-left text-sm font-semibold text-teal-800 underline-offset-4 hover:underline">
-                                Pending custody
+                            <button type="button" onClick={() => onSelectTab?.("custody")} className="text-start text-sm font-semibold text-teal-800 underline-offset-4 hover:underline">
+                                {t("Pending custody")}
                             </button>
                             <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                                 {pendingCustodyCount}
                             </p>
-                            <p className="mt-1 text-xs text-slate-400">Awaiting a decision</p>
+                            <p className="mt-1 text-xs text-slate-400">{t("Awaiting a decision")}</p>
                         </div>
                         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-sm font-bold text-amber-700">
                             <Wallet size={19} aria-hidden="true" />
@@ -274,10 +277,10 @@ export default function OverviewTab({
 
                     <div className="mt-4 border-t border-slate-100 pt-3">
                         <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                            By employee
+                            {t("By employee")}
                         </p>
                         {custodyByEmployee.length > 0 ? (
-                            <ul className="max-h-40 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                            <ul className="max-h-40 space-y-1.5 overflow-y-auto pe-1 text-xs">
                                 {custodyByEmployee.map((row) => (
                                     <li
                                         key={row.employeeId}
@@ -288,13 +291,13 @@ export default function OverviewTab({
                                         </span>
                                         <span className="shrink-0 font-semibold tabular-nums text-slate-800">
                                             {money(row.totalAmount, false)}
-                                            {row.pendingCount > 0 ? ` (${row.pendingCount} pending)` : ""}
+                                            {row.pendingCount > 0 ? ` (${t("{count} pending", { count: row.pendingCount })})` : ""}
                                         </span>
                                     </li>
                                 ))}
                             </ul>
                         ) : (
-                            <p className="text-xs text-slate-400">No custody records</p>
+                            <p className="text-xs text-slate-400">{t("No custody records")}</p>
                         )}
                     </div>
                 </div>
@@ -307,13 +310,13 @@ export default function OverviewTab({
                 <div>
                     <div className="flex items-start justify-between gap-3">
                         <div>
-                            <button type="button" onClick={() => onSelectTab?.("overtime")} className="text-left text-sm font-semibold text-teal-800 underline-offset-4 hover:underline">
-                                Pending overtime
+                            <button type="button" onClick={() => onSelectTab?.("overtime")} className="text-start text-sm font-semibold text-teal-800 underline-offset-4 hover:underline">
+                                {t("Pending overtime")}
                             </button>
                             <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                                 {pendingOvertimeCount}
                             </p>
-                            <p className="mt-1 text-xs text-slate-400">Awaiting a decision</p>
+                            <p className="mt-1 text-xs text-slate-400">{t("Awaiting a decision")}</p>
                         </div>
                         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-sm font-bold text-blue-700">
                             <Clock3 size={19} aria-hidden="true" />
@@ -322,10 +325,10 @@ export default function OverviewTab({
 
                     <div className="mt-4 border-t border-slate-100 pt-3">
                         <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                            Total hours by employee
+                            {t("Total hours by employee")}
                         </p>
                         {overtimeByEmployee.length > 0 ? (
-                            <ul className="max-h-40 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                            <ul className="max-h-40 space-y-1.5 overflow-y-auto pe-1 text-xs">
                                 {overtimeByEmployee.map((row) => (
                                     <li
                                         key={row.employeeId}
@@ -335,13 +338,13 @@ export default function OverviewTab({
                                             {row.name}
                                         </span>
                                         <span className="shrink-0 font-semibold tabular-nums text-teal-700">
-                                            {row.totalHours}h
+                                            {row.totalHours}{t("h")}
                                         </span>
                                     </li>
                                 ))}
                             </ul>
                         ) : (
-                            <p className="text-xs text-slate-400">No overtime hours logged</p>
+                            <p className="text-xs text-slate-400">{t("No overtime hours logged")}</p>
                         )}
                     </div>
                 </div>
@@ -354,13 +357,13 @@ export default function OverviewTab({
                 <div>
                     <div className="flex items-start justify-between gap-3">
                         <div>
-                            <button type="button" onClick={() => onSelectTab?.("leaves")} className="text-left text-sm font-semibold text-teal-800 underline-offset-4 hover:underline">
-                                Pending leave
+                            <button type="button" onClick={() => onSelectTab?.("leaves")} className="text-start text-sm font-semibold text-teal-800 underline-offset-4 hover:underline">
+                                {t("Pending leave")}
                             </button>
                             <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                                 {pendingLeavesCount}
                             </p>
-                            <p className="mt-1 text-xs text-slate-400">Awaiting a decision</p>
+                            <p className="mt-1 text-xs text-slate-400">{t("Awaiting a decision")}</p>
                         </div>
                         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-purple-50 text-sm font-bold text-purple-700">
                             <CalendarDays size={19} aria-hidden="true" />
@@ -369,10 +372,10 @@ export default function OverviewTab({
 
                     <div className="mt-4 border-t border-slate-100 pt-3">
                         <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                            Leave days by employee
+                            {t("Leave days by employee")}
                         </p>
                         {leavesByEmployee.length > 0 ? (
-                            <ul className="max-h-40 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                            <ul className="max-h-40 space-y-1.5 overflow-y-auto pe-1 text-xs">
                                 {leavesByEmployee.map((row) => (
                                     <li
                                         key={row.employeeId}
@@ -382,13 +385,13 @@ export default function OverviewTab({
                                             {row.name}
                                         </span>
                                         <span className="shrink-0 font-semibold tabular-nums text-purple-700">
-                                            {row.totalDays} {row.totalDays === 1 ? "day" : "days"}
+                                            {row.totalDays} {row.totalDays === 1 ? t("day") : t("days")}
                                         </span>
                                     </li>
                                 ))}
                             </ul>
                         ) : (
-                            <p className="text-xs text-slate-400">No leave requests</p>
+                            <p className="text-xs text-slate-400">{t("No leave requests")}</p>
                         )}
                     </div>
                 </div>

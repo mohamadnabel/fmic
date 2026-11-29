@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "./Language";
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
     CustodyItem,
@@ -34,9 +36,10 @@ interface CustodyTabProps {
 }
 
 function ReceiptLink({ src }: { src: string }) {
+    const t = useTranslation();
     const image = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/i.exec(src);
-    if (image) return <a className="font-medium text-teal-700 underline" href={src} download={`invoice.${image[1]}`}>Download invoice image</a>;
-    if (/^https:\/\//i.test(src)) return <a href={src} target="_blank" rel="noreferrer" className="font-medium text-teal-700 underline">Open invoice image</a>;
+    if (image) return <a className="font-medium text-teal-700 underline" href={src} download={`invoice.${image[1]}`}>{t("Download invoice image")}</a>;
+    if (/^https:\/\//i.test(src)) return <a href={src} target="_blank" rel="noreferrer" className="font-medium text-teal-700 underline">{t("Open invoice image")}</a>;
     return null;
 }
 
@@ -51,6 +54,7 @@ export default function CustodyTab({
     onPatchStatus,
     onNotify,
 }: CustodyTabProps) {
+    const t = useTranslation();
     const [custodyType, setCustodyType] = useState<"DEPOSIT" | "SETTLEMENT">(
         "DEPOSIT"
     );
@@ -207,7 +211,7 @@ export default function CustodyTab({
                         onClick={() => openInvoiceModal(x)}
                         className="cursor-pointer rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-800 transition-colors hover:bg-teal-100"
                     >
-                        + Add invoice
+                        {t("+ Add invoice")}
                     </button>
                 )}
                 {canManage && x.status === "PENDING" ? (
@@ -287,15 +291,15 @@ export default function CustodyTab({
                                             }`}
                                     >
                                         {ownerOwes
-                                            ? `Owner owes ${money(Math.abs(emp.remaining))}`
-                                            : "Balanced / Open"}
+                                            ? t("Owner owes {amount}", { amount: money(Math.abs(emp.remaining)) })
+                                            : t("Balanced / Open")}
                                     </span>
                                 </div>
 
                                 <div className="mt-3.5 space-y-2.5 sm:mt-4 sm:space-y-3">
                                     <div className="w-full rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2 text-center sm:px-3.5 sm:py-2.5">
                                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                                            ▲ Given (Custody)
+                                            {t("▲ Given (Custody)")}
                                         </p>
                                         <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-900">
                                             {money(emp.given)}
@@ -305,7 +309,7 @@ export default function CustodyTab({
                                     <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                                         <div className="rounded-xl border border-amber-200/70 bg-amber-50/40 px-2 py-2 text-center sm:px-2.5 sm:py-2.5">
                                             <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
-                                                ◀ Invoiced
+                                                {t("◀ Invoiced")}
                                             </p>
                                             <p className="mt-0.5 text-xs font-bold tabular-nums text-slate-900 sm:text-sm">
                                                 {money(emp.invoiced)}
@@ -322,7 +326,7 @@ export default function CustodyTab({
                                                 className={`text-[10px] font-bold uppercase tracking-wider ${ownerOwes ? "text-rose-700" : "text-emerald-700"
                                                     }`}
                                             >
-                                                Remaining ▶
+                                                {t("Remaining ▶")}
                                             </p>
                                             <p
                                                 className={`mt-0.5 text-xs font-bold tabular-nums sm:text-sm ${ownerOwes ? "text-rose-700" : "text-emerald-700"
@@ -344,8 +348,8 @@ export default function CustodyTab({
                 {showForm && (
                     <div className="animate-drawer-slide">
                         <Panel
-                            title="Send custody"
-                            subtitle="Owner records custody sent to an employee"
+                            title={t("Send custody")}
+                            subtitle={t("Owner records custody sent to an employee")}
                         >
                             <form
                                 className="space-y-4"
@@ -368,7 +372,7 @@ export default function CustodyTab({
                                     );
                                 }}
                             >
-                                <Field label="Record type">
+                                <Field label={t("Record type")}>
                                     <select
                                         className={inputClass}
                                         value={custodyType}
@@ -379,23 +383,23 @@ export default function CustodyTab({
                                         }
                                     >
                                         <option value="DEPOSIT">
-                                            Custody deposit (Owner → Employee)
+                                            {t("Custody deposit (Owner → Employee)")}
                                         </option>
                                         <option value="SETTLEMENT">
-                                            Direct invoice / expense
+                                            {t("Direct invoice / expense")}
                                         </option>
                                     </select>
                                 </Field>
-                                <Field label="Description / Purpose">
+                                <Field label={t("Description / Purpose")}>
                                     <input
                                         required
                                         className={inputClass}
                                         value={custodyTitle}
                                         onChange={(e) => setCustodyTitle(e.target.value)}
-                                        placeholder="Field travel, site supplies…"
+                                        placeholder={t("Field travel, site supplies…")}
                                     />
                                 </Field>
-                                <Field label="Amount">
+                                <Field label={t("Amount")}>
                                     <input
                                         required
                                         min="0.01"
@@ -406,14 +410,14 @@ export default function CustodyTab({
                                         onChange={(e) => setCustodyAmount(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Employee">
+                                <Field label={t("Employee")}>
                                     <select
                                         required
                                         className={inputClass}
                                         value={custodyEmployeeId}
                                         onChange={(e) => setCustodyEmployeeId(e.target.value)}
                                     >
-                                        <option value="">Select employee</option>
+                                        <option value="">{t("Select employee")}</option>
                                         {employees.map((e) => (
                                             <option key={e.id} value={e.id}>
                                                 {e.fullName} · {e.employeeCode}
@@ -422,7 +426,7 @@ export default function CustodyTab({
                                     </select>
                                 </Field>
                                 <button type="submit" className={`w-full ${primaryBtnClass}`}>
-                                    Save custody
+                                    {t("Save custody")}
                                 </button>
                             </form>
                         </Panel>
@@ -431,15 +435,15 @@ export default function CustodyTab({
 
                 <div className={showForm ? "xl:col-span-2" : "xl:col-span-3"}>
                     <Panel
-                        title="Custody ledger"
-                        subtitle={`${custodyList.length} transactions`}
+                        title={t("Custody ledger")}
+                        subtitle={t("{count} transactions", { count: custodyList.length })}
                         action={
                             canManage && <button
                                 type="button"
                                 onClick={() => setShowForm((prev) => !prev)}
                                 className={`${primaryBtnClass} shrink-0 text-xs sm:text-sm`}
                             >
-                                {showForm ? "Close form" : "+ Send custody"}
+                                {showForm ? t("Close form") : t("+ Send custody")}
                             </button>
                         }
                     >
@@ -461,7 +465,7 @@ export default function CustodyTab({
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
                                                 <p className="font-semibold text-slate-900 break-words">
-                                                    {x.title || x.description || "Custody item"}
+                                                    {x.title || x.description || t("Custody item")}
                                                 </p>
                                                 <p className="mt-0.5 text-xs text-slate-500">
                                                     {x.employee?.fullName || "—"}
@@ -473,9 +477,9 @@ export default function CustodyTab({
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                                            {x.type && <span>{x.type}</span>}
+                                            {x.type && <span>{t(x.type)}</span>}
                                             {x.eInvoiceNumber && (
-                                                <span>· E-Inv: {x.eInvoiceNumber}</span>
+                                                <span>{t("· E-Inv:")} {x.eInvoiceNumber}</span>
                                             )}
                                             {x.invoiceDate && (
                                                 <span>· {dateLabel(x.invoiceDate)}</span>
@@ -486,7 +490,7 @@ export default function CustodyTab({
                                         <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200/70 bg-white p-2.5 text-center">
                                             <div>
                                                 <p className="text-[10px] font-semibold uppercase text-slate-400">
-                                                    Amount
+                                                    {t("Amount")}
                                                 </p>
                                                 <p className="mt-0.5 text-xs font-bold tabular-nums text-slate-900">
                                                     {money(x.amount)}
@@ -494,7 +498,7 @@ export default function CustodyTab({
                                             </div>
                                             <div>
                                                 <p className="text-[10px] font-semibold uppercase text-slate-400">
-                                                    Invoiced
+                                                    {t("Invoiced")}
                                                 </p>
                                                 <p className="mt-0.5 text-xs font-semibold tabular-nums text-slate-600">
                                                     {isDeposit ? money(x.invoicedTotal ?? 0) : "—"}
@@ -502,7 +506,7 @@ export default function CustodyTab({
                                             </div>
                                             <div>
                                                 <p className="text-[10px] font-semibold uppercase text-slate-400">
-                                                    Remaining
+                                                    {t("Remaining")}
                                                 </p>
                                                 <p
                                                     className={`mt-0.5 text-xs font-bold tabular-nums ${!isDeposit
@@ -519,7 +523,7 @@ export default function CustodyTab({
 
                                         {isDeposit && isOwedByOwner && (
                                             <p className="text-[11px] font-medium text-rose-600">
-                                                Owner owes {money(Math.abs(remNum))}
+                                                {t("Owner owes")} {money(Math.abs(remNum))}
                                             </p>
                                         )}
 
@@ -530,24 +534,24 @@ export default function CustodyTab({
 
                             {!custodyList.length && (
                                 <EmptyState
-                                    title="No transactions found"
-                                    detail="Custody deposits and invoices will appear here."
+                                    title={t("No transactions found")}
+                                    detail={t("Custody deposits and invoices will appear here.")}
                                 />
                             )}
                         </div>
 
                         {/* Desktop Table View (>= md) */}
                         <div className="hidden overflow-x-auto md:block">
-                            <table className="w-full min-w-[820px] text-left text-sm">
+                            <table className="w-full min-w-[820px] text-start text-sm">
                                 <thead>
                                     <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
-                                        <th className="pb-3">Custody / Invoice</th>
-                                        <th className="pb-3">Employee</th>
-                                        <th className="pb-3">Amount</th>
-                                        <th className="pb-3">Invoiced</th>
-                                        <th className="pb-3">Remaining</th>
-                                        <th className="pb-3">Status</th>
-                                        <th className="pb-3 text-right">Actions</th>
+                                        <th className="pb-3">{t("Custody / Invoice")}</th>
+                                        <th className="pb-3">{t("Employee")}</th>
+                                        <th className="pb-3">{t("Amount")}</th>
+                                        <th className="pb-3">{t("Invoiced")}</th>
+                                        <th className="pb-3">{t("Remaining")}</th>
+                                        <th className="pb-3">{t("Status")}</th>
+                                        <th className="pb-3 text-end">{t("Actions")}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
@@ -566,12 +570,12 @@ export default function CustodyTab({
                                             >
                                                 <td className="py-3.5">
                                                     <p className="font-semibold text-slate-800">
-                                                        {x.title || x.description || "Custody item"}
+                                                        {x.title || x.description || t("Custody item")}
                                                     </p>
                                                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                                                        {x.type && <span>{x.type}</span>}
+                                                        {x.type && <span>{t(x.type)}</span>}
                                                         {x.eInvoiceNumber && (
-                                                            <span>· E-Inv: {x.eInvoiceNumber}</span>
+                                                            <span>{t("· E-Inv:")} {x.eInvoiceNumber}</span>
                                                         )}
                                                         {x.invoiceDate && (
                                                             <span>· {dateLabel(x.invoiceDate)}</span>
@@ -601,7 +605,7 @@ export default function CustodyTab({
                                                             <div>{money(remNum)}</div>
                                                             {isOwedByOwner && (
                                                                 <div className="text-[11px] font-medium text-rose-600">
-                                                                    Owner owes {money(Math.abs(remNum))}
+                                                                    {t("Owner owes")} {money(Math.abs(remNum))}
                                                                 </div>
                                                             )}
                                                         </>
@@ -622,8 +626,8 @@ export default function CustodyTab({
                                         <tr>
                                             <td colSpan={7}>
                                                 <EmptyState
-                                                    title="No transactions found"
-                                                    detail="Custody deposits and invoices will appear here."
+                                                    title={t("No transactions found")}
+                                                    detail={t("Custody deposits and invoices will appear here.")}
                                                 />
                                             </td>
                                         </tr>
@@ -642,15 +646,15 @@ export default function CustodyTab({
                         <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3.5 sm:gap-4 sm:pb-4">
                             <div className="min-w-0">
                                 <h3 className="text-base font-bold text-slate-900">
-                                    Add employee invoice
+                                    {t("Add employee invoice")}
                                 </h3>
                                 <p className="mt-1 text-xs text-slate-500 break-words">
-                                    Custody:{" "}
+                                    {t("Custody:")}{" "}
                                     <strong className="text-slate-800">
                                         {invoiceTargetCustody.description ||
                                             invoiceTargetCustody.title}
                                     </strong>{" "}
-                                    · Remaining balance:{" "}
+                                    {t("· Remaining balance:")}{" "}
                                     <strong
                                         className={
                                             Number(
@@ -711,7 +715,7 @@ export default function CustodyTab({
                             }}
                         >
                             <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
-                                <Field label="Invoice amount">
+                                <Field label={t("Invoice amount")}>
                                     <input
                                         required
                                         min="0.01"
@@ -722,7 +726,7 @@ export default function CustodyTab({
                                         onChange={(e) => setInvoiceAmount(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Invoice date">
+                                <Field label={t("Invoice date")}>
                                     <input
                                         required
                                         type="date"
@@ -733,7 +737,7 @@ export default function CustodyTab({
                                 </Field>
                             </div>
 
-                            <Field label="E-invoice number">
+                            <Field label={t("E-invoice number")}>
                                 <input
                                     className={inputClass}
                                     value={eInvoiceNumber}
@@ -742,16 +746,16 @@ export default function CustodyTab({
                                 />
                             </Field>
 
-                            <Field label="Notes / description">
+                            <Field label={t("Notes / description")}>
                                 <input
                                     className={inputClass}
                                     value={invoiceDescription}
                                     onChange={(e) => setInvoiceDescription(e.target.value)}
-                                    placeholder="Fuel, hotel, materials…"
+                                    placeholder={t("Fuel, hotel, materials…")}
                                 />
                             </Field>
 
-                            <Field label="Invoice photo">
+                            <Field label={t("Invoice photo")}>
                                 <input
                                     type="file"
                                     accept="image/*"
@@ -760,7 +764,7 @@ export default function CustodyTab({
                                 />
                                 {invoiceFileName && (
                                     <p className="mt-1 truncate text-xs text-slate-500">
-                                        Attached: {invoiceFileName}
+                                        {t("Attached:")} {invoiceFileName}
                                     </p>
                                 )}
                             </Field>
@@ -771,10 +775,10 @@ export default function CustodyTab({
                                     onClick={() => setInvoiceTargetCustody(null)}
                                     className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
                                 >
-                                    Cancel
+                                    {t("Cancel")}
                                 </button>
                                 <button type="submit" className={primaryBtnClass}>
-                                    Save invoice
+                                    {t("Save invoice")}
                                 </button>
                             </div>
                         </form>

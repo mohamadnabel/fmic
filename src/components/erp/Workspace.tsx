@@ -1,5 +1,7 @@
 "use client";
 
+import { LanguageSwitch, useTranslation } from "./Language";
+
 import { CalendarDays, ClipboardCheck, Clock3, LayoutGrid, LogOut, Menu, PanelLeftClose,
   PanelLeftOpen, RefreshCw, Search, Settings, ShieldCheck, Users, Wallet, X } from "lucide-react";
 import CompanyLogo from "./CompanyLogo";
@@ -38,7 +40,8 @@ const roleDescriptions = {
 };
 
 function Skeleton() {
-  return <div role="status" aria-label="Loading workspace" className="space-y-5">
+  const t = useTranslation();
+  return <div role="status" aria-label={t("Loading workspace")} className="space-y-5">
     <div className="fmic-skeleton h-44" />
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {[0, 1, 2, 3].map(item => <div className="fmic-skeleton h-36" key={item} />)}
@@ -99,6 +102,7 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
   user: SessionUser; initialSection: Section; logout: () => Promise<void>;
   onPasswordChanged: () => void; onExpired: () => void;
 }) {
+  const t = useTranslation();
   const [section, setSection] = useState(initialSection);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
@@ -223,73 +227,75 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
     [row.employee?.fullName, row.employee?.employeeCode, ...fields(row)].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
 
   const menu = (compact: boolean) => nav.filter(item => item.id !== "accounts" || can.manage).map(({ id, label, icon: Icon }) => {
-    const text = id === "employees" && user.role === "TECHNICIAN" ? "My profile" : label;
+    const text = t(id === "employees" && user.role === "TECHNICIAN" ? "My profile" : label);
     return <button key={id} className="fmic-nav-item" aria-current={section === id ? "page" : undefined}
       aria-label={text} title={compact ? text : undefined} onClick={() => select(id)}>
       <Icon size={19} aria-hidden="true" />{!compact && <span>{text}</span>}
     </button>;
   });
 
-  const title = section === "employees" && user.role === "TECHNICIAN" ? "My profile" : nav.find(item => item.id === section)?.label;
+  const title = t(section === "employees" && user.role === "TECHNICIAN" ? "My profile" : nav.find(item => item.id === section)?.label ?? "Overview");
   const fullProfile = data?.employees.find(employee => employee.id === user.id);
   const allowedOvertime = data?.employees.filter(employee => employee.isActive &&
     (can.manage || user.assignmentIds.includes(employee.id))) ?? [];
   const showFilters = ["custody", "overtime", "leaves"].includes(section);
 
   return <div className={`fmic-workspace ${collapsed ? "fmic-collapsed" : ""}`}>
-    <a className="fmic-skip" href="#workspace-title">Skip to content</a>
+    <a className="fmic-skip" href="#workspace-title">{t("Skip to content")}</a>
     <aside className="fmic-sidebar">
       <CompanyLogo className="fmic-sidebar-logo" />
-      <nav aria-label="Workspace">{menu(collapsed)}</nav>
-      <button className="fmic-nav-item mt-auto" title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
-        {collapsed ? <PanelLeftOpen size={19} /> : <><PanelLeftClose size={19} /><span>Collapse sidebar</span></>}
+      <nav aria-label={t("Workspace")}>{menu(collapsed)}</nav>
+      <button className="fmic-nav-item mt-auto" title={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
+        aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
+        {collapsed ? <PanelLeftOpen size={19} /> : <><PanelLeftClose size={19} /><span>{t("Collapse sidebar")}</span></>}
       </button>
     </aside>
-    <dialog ref={mobileDialog} className="fmic-mobile-dialog" aria-label="Workspace navigation" onCancel={() => setMobileNav(false)}>
+    <dialog ref={mobileDialog} className="fmic-mobile-dialog" aria-label={t("Workspace navigation")} onCancel={() => setMobileNav(false)}>
       <div className="flex items-center justify-between gap-4">
         <CompanyLogo className="fmic-sidebar-logo" />
-        <button className="fmic-icon-button" aria-label="Close navigation" onClick={() => setMobileNav(false)}><X size={20} /></button>
+        <button className="fmic-icon-button" aria-label={t("Close navigation")} onClick={() => setMobileNav(false)}><X size={20} /></button>
       </div>
-      <nav className="mt-7" aria-label="Mobile workspace">{menu(false)}</nav>
+      <LanguageSwitch className="mt-5" />
+      <nav className="mt-7" aria-label={t("Mobile workspace")}>{menu(false)}</nav>
     </dialog>
     <main className="min-w-0">
       <header className="fmic-topbar">
         <div className="flex min-w-0 items-center gap-3">
-          <button className="fmic-icon-button fmic-mobile-toggle" aria-label="Open navigation" aria-expanded={mobileNav} onClick={() => setMobileNav(true)}><Menu size={21} /></button>
+          <button className="fmic-icon-button fmic-mobile-toggle" aria-label={t("Open navigation")} aria-expanded={mobileNav} onClick={() => setMobileNav(true)}><Menu size={21} /></button>
           <CompanyLogo className="fmic-topbar-logo" />
-          <div><p className="fmic-muted">Workforce / {roleTitles[user.role]}</p>
+          <div><p className="fmic-muted">{t("Workforce /")} {t(roleTitles[user.role])}</p>
             <h1 id="workspace-title" tabIndex={-1}>{title}</h1></div>
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <button className="fmic-icon-button" onClick={() => void load()} title="Refresh" aria-label="Refresh workspace" disabled={loading}>
+          <LanguageSwitch className="hidden sm:inline-flex" />
+          <button className="fmic-icon-button" onClick={() => void load()} title={t("Refresh")} aria-label={t("Refresh workspace")} disabled={loading}>
             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
           </button>
-          <button className="fmic-avatar" onClick={() => select("settings")} aria-label="My account">{initials(user.fullName)}</button>
-          <button className="fmic-icon-button" aria-label="Sign out" title="Sign out" onClick={() => void logout().catch(() => notify("error", "Unable to sign out. Try again."))}><LogOut size={18} /></button>
+          <button className="fmic-avatar" onClick={() => select("settings")} aria-label={t("My account")}>{initials(user.fullName)}</button>
+          <button className="fmic-icon-button" aria-label={t("Sign out")} title={t("Sign out")} onClick={() => void logout().catch(() => notify("error", "Unable to sign out. Try again."))}><LogOut size={18} /></button>
         </div>
       </header>
       <div className="fmic-content">
         {feedback && <div className={`fmic-toast fmic-toast-${feedback.type}`} role={feedback.type === "error" ? "alert" : "status"}>
-          {feedback.message}<button className="fmic-icon-button" aria-label="Dismiss notification" onClick={() => setFeedback(null)}><X size={16} /></button>
+          {t(feedback.message)}<button className="fmic-icon-button" aria-label={t("Dismiss notification")} onClick={() => setFeedback(null)}><X size={16} /></button>
         </div>}
-        {section === "settings" ? <Panel title="My account" subtitle={`${user.employeeCode} · ${user.role}`}>
+        {section === "settings" ? <Panel title={t("My account")} subtitle={`${user.employeeCode} · ${t(user.role)}`}>
           <p className="text-lg font-semibold">{user.fullName}</p>
           <p className="fmic-muted">{user.department}</p>
           {showPassword ? <div className="mt-4 max-w-md"><PasswordForm onDone={onPasswordChanged} onCancel={() => setShowPassword(false)} /></div> :
             <div className="mt-4 flex flex-wrap gap-3">
-              <button className="fmic-primary" onClick={() => setShowPassword(true)}>Change password</button>
-              {fullProfile && <button className="fmic-secondary" onClick={() => setShowProfile(true)}>View employee profile</button>}
+              <button className="fmic-primary" onClick={() => setShowPassword(true)}>{t("Change password")}</button>
+              {fullProfile && <button className="fmic-secondary" onClick={() => setShowProfile(true)}>{t("View employee profile")}</button>}
             </div>}
         </Panel> : !data && loading ? <Skeleton /> : data && <div key={section} className="fmic-enter space-y-5" aria-busy={loading}>
           {section === "overview" && <>
             <section className="fmic-welcome">
-              <div><p>{roleTitles[user.role]}</p><h2>Welcome, {user.fullName.split(" ")[0]}.</h2>
-                <p>{roleDescriptions[user.role]}</p></div>
-              {can.manage ? <button className="fmic-primary" onClick={() => select("accounts")}>Manage accounts</button>
-                : user.role === "ACCOUNTING" ? <button className="fmic-primary" onClick={() => select("custody")}>Open custody ledger</button>
-                : user.role === "SUPERVISOR" ? <button className="fmic-primary" onClick={() => select("overtime", true)}>Submit overtime</button>
-                : <button className="fmic-primary" onClick={() => select("leaves", true)}>Request leave</button>}
+              <div><p>{t(roleTitles[user.role])}</p><h2>{t("Welcome,")} {user.fullName.split(" ")[0]}.</h2>
+                <p>{t(roleDescriptions[user.role])}</p></div>
+              {can.manage ? <button className="fmic-primary" onClick={() => select("accounts")}>{t("Manage accounts")}</button>
+                : user.role === "ACCOUNTING" ? <button className="fmic-primary" onClick={() => select("custody")}>{t("Open custody ledger")}</button>
+                : user.role === "SUPERVISOR" ? <button className="fmic-primary" onClick={() => select("overtime", true)}>{t("Submit overtime")}</button>
+                : <button className="fmic-primary" onClick={() => select("leaves", true)}>{t("Request leave")}</button>}
             </section>
             <OverviewTab personal={user.role === "TECHNICIAN"} employees={data.employees} custodyList={data.transactions} overtimeList={data.logs}
               leavesList={data.leaves} onSelectTab={select} />
@@ -297,12 +303,12 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
           {section === "employees" && <EmployeesTab employees={data.employees} canManage={can.manage} showForm={showForm}
             setShowForm={setShowForm} onPostForm={(...args) => mutate("POST", ...args)} onRefresh={load} onNotify={notify} />}
           {showFilters && <div className="fmic-filter">
-            <label className="fmic-search"><Search size={18} aria-hidden="true" /><input type="search" aria-label={`Search ${title}`}
-              placeholder="Search employee or details" value={query} onChange={event => setQuery(event.target.value)} /></label>
-            <label className="flex items-center gap-2"><span>Status</span><select value={status} onChange={event => setStatus(event.target.value)}>
-              <option value="">All statuses</option>
+            <label className="fmic-search"><Search size={18} aria-hidden="true" /><input type="search" aria-label={t("Search {title}", { title })}
+              placeholder={t("Search employee or details")} value={query} onChange={event => setQuery(event.target.value)} /></label>
+            <label className="flex items-center gap-2"><span>{t("Status")}</span><select value={status} onChange={event => setStatus(event.target.value)}>
+              <option value="">{t("All statuses")}</option>
               {["PENDING", "APPROVED", "REJECTED", ...(section === "custody" ? ["SETTLED"] : section === "overtime" ? ["PAID"] : [])].map(value =>
-                <option value={value} key={value}>{value[0] + value.slice(1).toLowerCase()}</option>)}
+                <option value={value} key={value}>{t(value) === value ? value[0] + value.slice(1).toLowerCase() : t(value)}</option>)}
             </select></label>
           </div>}
           {section === "custody" && <CustodyTab custodyList={matching(data.transactions, row => [row.description, row.type])}

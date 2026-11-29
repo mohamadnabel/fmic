@@ -1,11 +1,14 @@
 "use client";
 
+import { LanguageSwitch, useTranslation } from "./Language";
+
 import { Eye, EyeOff, Fingerprint, LockKeyhole } from "lucide-react";
 import CompanyLogo from "./CompanyLogo";
 import { useState, type FormEvent } from "react";
 import type { SessionUser } from "@/src/lib/access-policy";
 
 export function PasswordForm({ onDone, onCancel }: { onDone: () => void; onCancel?: () => void }) {
+  const t = useTranslation();
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -33,14 +36,14 @@ export function PasswordForm({ onDone, onCancel }: { onDone: () => void; onCance
   }
 
   return <form className="fmic-form" onSubmit={submit}>
-    <label>Current password<input required type="password" name="current" autoComplete="current-password" /></label>
-    <label>New password<input required type="password" name="password" autoComplete="new-password" minLength={14} /></label>
-    <label>Confirm new password<input required type="password" name="confirm" autoComplete="new-password" minLength={14} /></label>
-    <p className="fmic-muted">Use at least 14 characters and sign in again after saving.</p>
+    <label>{t("Current password")}<input required type="password" name="current" autoComplete="current-password" /></label>
+    <label>{t("New password")}<input required type="password" name="password" autoComplete="new-password" minLength={14} /></label>
+    <label>{t("Confirm new password")}<input required type="password" name="confirm" autoComplete="new-password" minLength={14} /></label>
+    <p className="fmic-muted">{t("Use at least 14 characters and sign in again after saving.")}</p>
     {feedback && <p className="fmic-error" role="alert">{feedback}</p>}
     <div className="flex flex-wrap gap-3">
-      <button className="fmic-primary" disabled={busy}>{busy ? "Saving…" : "Update password"}</button>
-      {onCancel && <button type="button" className="fmic-secondary" onClick={onCancel}>Cancel</button>}
+      <button className="fmic-primary" disabled={busy}>{busy ? t("Saving…") : t("Update password")}</button>
+      {onCancel && <button type="button" className="fmic-secondary" onClick={onCancel}>{t("Cancel")}</button>}
     </div>
   </form>;
 }
@@ -48,6 +51,7 @@ export function PasswordForm({ onDone, onCancel }: { onDone: () => void; onCance
 export default function SignIn({ user, onLogin, onLogout, onPasswordChanged, notice, onRetry }:
   { user: SessionUser | null; onLogin: (user: SessionUser) => void; onLogout: () => Promise<void>;
     onPasswordChanged: () => void; notice: string; onRetry?: () => void }) {
+  const t = useTranslation();
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,35 +80,36 @@ export default function SignIn({ user, onLogin, onLogout, onPasswordChanged, not
     <div className="fmic-login-brand">
       <CompanyLogo className="fmic-login-logo" />
       <div>
-        <h1>Workforce<br />operations.</h1>
-        <p>Employee records, custody, overtime and leave in one workspace.</p>
+        <h1>{t("Workforce")}<br />{t("operations.")}</h1>
+        <p>{t("Employee records, custody, overtime and leave in one workspace.")}</p>
       </div>
-      <p className="fmic-brand-footer"><LockKeyhole size={16} /> Employee access</p>
+      <p className="fmic-brand-footer"><LockKeyhole size={16} /> {t("Employee access")}</p>
     </div>
     <section className="fmic-login-panel" aria-labelledby="sign-in-title">
       <div className="fmic-login-content">
+        <LanguageSwitch className="mb-5" />
         <div className="fmic-login-icon"><Fingerprint size={25} aria-hidden="true" /></div>
-        <h2 id="sign-in-title">{user ? "Choose a new password" : "Sign in to FMIC"}</h2>
-        <p className="fmic-muted">{user ? "Update your temporary password to open your workspace." : "Use the employee ID assigned by your administrator."}</p>
-        {notice && <p role="status" className="fmic-notice">{notice}</p>}
-        {onRetry && <button type="button" className="fmic-secondary" onClick={onRetry}>Retry connection</button>}
+        <h2 id="sign-in-title">{user ? t("Choose a new password") : t("Sign in to FMIC")}</h2>
+        <p className="fmic-muted">{user ? t("Update your temporary password to open your workspace.") : t("Use the employee ID assigned by your administrator.")}</p>
+        {notice && <p role="status" className="fmic-notice">{t(notice)}</p>}
+        {onRetry && <button type="button" className="fmic-secondary" onClick={onRetry}>{t("Retry connection")}</button>}
         {user ? <>
           <PasswordForm onDone={onPasswordChanged} />
-          {error && <p className="fmic-error" role="alert">{error}</p>}
-          <button type="button" className="fmic-secondary mt-4" onClick={() => void onLogout().catch(() => setError("Unable to sign out. Try again."))}>Sign out</button>
+          {error && <p className="fmic-error" role="alert">{t(error)}</p>}
+          <button type="button" className="fmic-secondary mt-4" onClick={() => void onLogout().catch(() => setError("Unable to sign out. Try again."))}>{t("Sign out")}</button>
         </> : <>
           <form className="fmic-form" onSubmit={submit}>
-            <label>Employee ID<input required name="employeeCode" autoComplete="username" maxLength={191} autoCapitalize="none" spellCheck={false} /></label>
-            <div><label htmlFor="sign-in-password">Password</label>
+            <label>{t("Employee ID")}<input required name="employeeCode" autoComplete="username" maxLength={191} autoCapitalize="none" spellCheck={false} /></label>
+            <div><label htmlFor="sign-in-password">{t("Password")}</label>
               <div className="fmic-password">
                 <input required id="sign-in-password" name="password" type={show ? "text" : "password"} autoComplete="current-password" />
-                <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"}>{show ? <EyeOff size={20} /> : <Eye size={20} />}</button>
+                <button type="button" onClick={() => setShow(!show)} aria-label={show ? t("Hide password") : t("Show password")}>{show ? <EyeOff size={20} /> : <Eye size={20} />}</button>
               </div>
             </div>
-            {error && <p className="fmic-error" role="alert">{error}</p>}
-            <button className="fmic-primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+            {error && <p className="fmic-error" role="alert">{t(error)}</p>}
+            <button className="fmic-primary" disabled={busy}>{busy ? t("Signing in…") : t("Sign in")}</button>
           </form>
-          <p className="fmic-muted mt-6">Forgot your password? Contact your administrator for a temporary password.</p>
+          <p className="fmic-muted mt-6">{t("Forgot your password? Contact your administrator for a temporary password.")}</p>
         </>}
       </div>
     </section>

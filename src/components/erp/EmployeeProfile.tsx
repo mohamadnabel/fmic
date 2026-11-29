@@ -1,9 +1,12 @@
 "use client";
 
+import { useTranslation } from "./Language";
+
 import { useEffect, useRef } from "react";
 import { initials, money, StatusBadge, type EmployeeItem } from "./types";
 
 export default function EmployeeProfile({ employee, onClose }: { employee: EmployeeItem; onClose: () => void }) {
+  const t = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
@@ -11,7 +14,7 @@ export default function EmployeeProfile({ employee, onClose }: { employee: Emplo
     return () => element?.close();
   }, []);
 
-  const fields = [
+  const fields: [string, string | undefined][] = [
     ["Employee ID", employee.employeeCode], ["Department", employee.department], ["Work email", employee.email],
     ["Nationality", employee.nationality], ["National ID / Iqama", employee.iqamaOrNationalId], ["IBAN", employee.iban],
     ["Basic salary", employee.basicSalary == null ? undefined : money(employee.basicSalary)],
@@ -26,7 +29,7 @@ export default function EmployeeProfile({ employee, onClose }: { employee: Emplo
       <StatusBadge status={employee.isActive ? "ACTIVE" : "INACTIVE"} />
     </div>
     <dl className="fmic-profile-fields">{fields.filter(([, value]) => value).map(([label, value]) =>
-      <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    <button className="fmic-secondary m-5" onClick={onClose}>Close profile</button>
+      <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
+    <button className="fmic-secondary m-5" onClick={onClose}>{t("Close profile")}</button>
   </dialog>;
 }

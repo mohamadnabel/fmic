@@ -82,8 +82,8 @@ button:disabled { opacity: .55; }
 }
 .fmic-form input:not([type=checkbox]), .fmic-form select { width: 100%; margin-top: .4rem; }
 .fmic-password { position: relative; }
-.fmic-password input { padding-right: 3.2rem !important; }
-.fmic-password button { position: absolute; right: 3px; top: 0; bottom: 0; width: 42px; display: grid; place-items: center; color: var(--muted); }
+.fmic-password input { padding-inline-end: 3.2rem !important; }
+.fmic-password button { position: absolute; inset-inline-end: 3px; top: 0; bottom: 0; width: 42px; display: grid; place-items: center; color: var(--muted); }
 .fmic-error, .fmic-notice { border-radius: 9px; padding: .7rem .85rem; font-size: .875rem; }
 .fmic-error { color: #8e2333; background: #fdecf0; }
 .fmic-notice { margin-top: .9rem; background: #e7f3f0; color: #145851; }
@@ -101,7 +101,7 @@ button:disabled { opacity: .55; }
 .fmic-sidebar-logo { width: 11rem; flex-shrink: 0; }
 .fmic-topbar-logo { width: 6.5rem; border: 1px solid var(--line); flex-shrink: 0; }
 .fmic-collapsed .fmic-sidebar-logo { padding: .2rem; border-radius: 5px; }
-.fmic-nav-item { display: flex; width: 100%; align-items: center; gap: .75rem; min-height: 45px; margin-bottom: .22rem; padding: .55rem .65rem; color: #c7d9e4; font-size: .875rem; text-align: left; border-radius: 9px; white-space: nowrap; }
+.fmic-nav-item { display: flex; width: 100%; align-items: center; gap: .75rem; min-height: 45px; margin-bottom: .22rem; padding: .55rem .65rem; color: #c7d9e4; font-size: .875rem; text-align: start; border-radius: 9px; white-space: nowrap; }
 .fmic-nav-item svg { flex-shrink: 0; }
 .fmic-nav-item:hover { background: #203c53; color: white; }
 .fmic-nav-item[aria-current] { color: white; background: #1b4f55; box-shadow: inset 3px 0 #50d6c1; font-weight: 700; }
@@ -115,8 +115,8 @@ button:disabled { opacity: .55; }
 .fmic-welcome .fmic-primary:hover { background: white; }
 .fmic-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; background: white; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: .875rem; }
 .fmic-search { display: flex; align-items: center; position: relative; flex: 1 1 16rem; max-width: 30rem; }
-.fmic-search svg { position: absolute; left: .7rem; pointer-events: none; }
-.fmic-search input { width: 100%; min-height: 42px; border: 1px solid #c9d6df; border-radius: 9px; padding: .6rem .7rem .6rem 2.2rem; color: var(--ink); }
+.fmic-search svg { position: absolute; inset-inline-start: .7rem; pointer-events: none; }
+.fmic-search input { width: 100%; min-height: 42px; border: 1px solid #c9d6df; border-radius: 9px; padding: .6rem .7rem; padding-inline-start: 2.2rem; color: var(--ink); }
 .fmic-content table { border-spacing: 0; }
 .fmic-content thead th { background: #f0f5f8; color: #435c71; font-weight: 675; letter-spacing: .025em; font-size: .8rem; }
 .fmic-content th, .fmic-content td { padding: .75rem; text-align: start; }
@@ -140,7 +140,7 @@ button:disabled { opacity: .55; }
 .fmic-profile-fields dd { overflow-wrap: anywhere; font-weight: 600; }
 .fmic-mobile-toggle { display: none; }
 .fmic-mobile-dialog { height: 100svh; max-height: none; width: min(19rem, 87vw); max-width: none; margin: 0; padding: 1rem; }
-.fmic-skip { position: fixed; top: .5rem; left: .5rem; background: white; color: var(--ink); padding: .65rem; z-index: 30; transform: translateY(-150%); }
+.fmic-skip { position: fixed; top: .5rem; inset-inline-start: .5rem; background: white; color: var(--ink); padding: .65rem; z-index: 30; transform: translateY(-150%); }
 .fmic-skip:focus { transform: none; }
 
 @media (max-width: 900px) {
@@ -176,3 +176,14 @@ button:disabled { opacity: .55; }
 }
 .fmic-picker-options li { padding: .65rem .8rem; cursor: pointer; font-size: .875rem; }
 .fmic-picker-options li:hover, .fmic-picker-options li[aria-selected=true] { background: #e2f3f0; color: #074d46; }
+
+
+[dir=rtl] body { font-family: Tahoma, "Segoe UI", system-ui, sans-serif; }
+[dir=rtl] .fmic-nav-item[aria-current] { box-shadow: inset -3px 0 #50d6c1; }
+.fmic-language { white-space: nowrap; }
+@media (min-width: 640px) {
+  .fmic-language.hidden { display: inline-flex; }
+}
+@media (max-width: 639px) {
+  .fmic-language.hidden { display: none; }
+}

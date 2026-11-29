@@ -34,3 +34,9 @@ export function employeeOptions(defaults: string[], existing: string[]) {
   return [...new Set([...defaults, ...existing.map(value => value?.trim()).filter(Boolean)])]
     .sort((a, b) => a.localeCompare(b, "en"));
 }
+
+
+const arabicRegions = new Intl.DisplayNames(["ar"], { type: "region" });
+export const nationalityDisplay = new Map(countryCodes.map(code => [
+  regionNames.of(code) ?? code, arabicRegions.of(code) ?? code,
+]));

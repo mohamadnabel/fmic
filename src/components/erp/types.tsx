@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "./Language";
+
 import React from "react";
 
 export type ActiveTab = "overview" | "employees" | "custody" | "overtime" | "leaves";
@@ -132,6 +134,7 @@ export function statusClass(status?: string | null): string {
 }
 
 export function StatusBadge({ status }: { status: string }) {
+    const t = useTranslation();
     return (
         <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset transition-transform duration-200 hover:scale-105 ${statusClass(
@@ -140,7 +143,7 @@ export function StatusBadge({ status }: { status: string }) {
             }
         >
             <span className="h-1.5 w-1.5 rounded-full bg-current opacity-75" />
-            {status}
+            {t(status)}
         </span>
     );
 }
@@ -217,6 +220,7 @@ export function TableActions({
     reject?: () => void;
     settle?: () => void;
 }) {
+    const t = useTranslation();
     return (
         <div className="flex justify-end gap-2">
             {approve && (
@@ -225,7 +229,7 @@ export function TableActions({
                     onClick={approve}
                     className="cursor-pointer rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:bg-emerald-700 active:scale-95"
                 >
-                    Approve
+                    {t("Approve")}
                 </button>
             )}
             {reject && (
@@ -234,7 +238,7 @@ export function TableActions({
                     onClick={reject}
                     className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition-all duration-150 hover:-translate-y-0.5 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 active:scale-95"
                 >
-                    Reject
+                    {t("Reject")}
                 </button>
             )}
             {settle && (
@@ -243,7 +247,7 @@ export function TableActions({
                     onClick={settle}
                     className="cursor-pointer rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:bg-teal-700 active:scale-95"
                 >
-                    Settle
+                    {t("Settle")}
                 </button>
             )}
         </div>

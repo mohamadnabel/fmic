@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "./Language";
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
     EmployeeItem,
@@ -49,6 +51,7 @@ export default function OvertimeTab({
     onRefresh,
     onNotify,
 }: OvertimeTabProps) {
+    const t = useTranslation();
     const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
     const [employeeSearch, setEmployeeSearch] = useState("");
     const [otDate, setOtDate] = useState("");
@@ -161,7 +164,7 @@ export default function OvertimeTab({
                     "success",
                     successCount === 1
                         ? "Overtime submitted for review."
-                        : `Overtime submitted for ${successCount} employees.`
+                        : t("Overtime submitted for {count} employees.", { count: successCount })
                 );
             } else if (successCount > 0) {
                 onNotify?.(
@@ -171,7 +174,7 @@ export default function OvertimeTab({
             } else {
                 onNotify?.(
                     "error",
-                    `Failed to submit overtime for: ${failedNames.join(", ")}.`
+                    t("Failed to submit overtime for: {names}.", { names: failedNames.join(", ") })
                 );
             }
         } finally {
@@ -183,8 +186,7 @@ export default function OvertimeTab({
         if (unpaidItems.length === 0 || markingAllPaid) return;
 
         const confirmed = window.confirm(
-            `Mark ${unpaidItems.length} overtime record${unpaidItems.length === 1 ? "" : "s"
-            } as PAID?`
+            t(unpaidItems.length === 1 ? "Mark 1 overtime record as paid?" : "Mark {count} overtime records as paid?", { count: unpaidItems.length })
         );
         if (!confirmed) return;
 
@@ -213,13 +215,12 @@ export default function OvertimeTab({
             if (failedCount === 0) {
                 onNotify?.(
                     "success",
-                    `Marked ${paidCount} overtime record${paidCount === 1 ? "" : "s"
-                    } as paid.`
+                    t(paidCount === 1 ? "Marked 1 overtime record as paid." : "Marked {count} overtime records as paid.", { count: paidCount })
                 );
             } else if (paidCount > 0) {
                 onNotify?.(
                     "error",
-                    `Marked ${paidCount} as paid, but ${failedCount} failed.`
+                    t("Marked {paid} as paid, but {failed} failed.", { paid: paidCount, failed: failedCount })
                 );
             } else {
                 onNotify?.("error", "Failed to mark overtime records as paid.");
@@ -333,7 +334,7 @@ export default function OvertimeTab({
                         }
                         className="cursor-pointer rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:bg-teal-700 active:scale-95"
                     >
-                        Mark paid
+                        {t("Mark paid")}
                     </button>
                 )}
             </div>
@@ -374,23 +375,23 @@ export default function OvertimeTab({
                                             : "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200"
                                             }`}
                                     >
-                                        {isSettled ? "Paid in full" : "Unpaid balance"}
+                                        {isSettled ? t("Paid in full") : t("Unpaid balance")}
                                     </span>
                                 </div>
 
                                 <div className="mt-3.5 grid grid-cols-3 gap-1.5 text-center sm:mt-4 sm:gap-2.5">
                                     <div className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/80 px-1.5 py-2 sm:px-2.5 sm:py-2.5">
                                         <p className="truncate text-[9px] font-bold uppercase tracking-wider text-slate-400 sm:text-[10px]">
-                                            Total hours
+                                            {t("Total hours")}
                                         </p>
                                         <p className="mt-0.5 truncate text-xs font-bold tabular-nums text-slate-900 sm:text-sm">
-                                            {emp.totalHours}h
+                                            {emp.totalHours}{t("h")}
                                         </p>
                                     </div>
 
                                     <div className="min-w-0 rounded-xl border border-amber-200/70 bg-amber-50/40 px-1.5 py-2 sm:px-2.5 sm:py-2.5">
                                         <p className="truncate text-[9px] font-bold uppercase tracking-wider text-amber-700 sm:text-[10px]">
-                                            Total money
+                                            {t("Total money")}
                                         </p>
                                         <p className="mt-0.5 truncate text-[11px] font-bold tabular-nums text-slate-900 sm:text-sm">
                                             {money(emp.totalMoney)}
@@ -409,7 +410,7 @@ export default function OvertimeTab({
                                                 : "text-rose-700"
                                                 }`}
                                         >
-                                            Remaining
+                                            {t("Remaining")}
                                         </p>
                                         <p
                                             className={`mt-0.5 truncate text-[11px] font-bold tabular-nums sm:text-sm ${emp.remainingMoney === 0
@@ -423,8 +424,8 @@ export default function OvertimeTab({
                                 </div>
 
                                 <div className="mt-3 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-500">
-                                    <span>Paid: {money(emp.paidMoney)}</span>
-                                    <span>Remaining: {money(emp.remainingMoney)}</span>
+                                    <span>{t("Paid:")} {money(emp.paidMoney)}</span>
+                                    <span>{t("Remaining:")} {money(emp.remainingMoney)}</span>
                                 </div>
                             </div>
                         );
@@ -437,14 +438,14 @@ export default function OvertimeTab({
                 {showForm && (
                     <div className="animate-drawer-slide">
                         <Panel
-                            title="Submit overtime"
-                            subtitle="Log hours for one or multiple team members"
+                            title={t("Submit overtime")}
+                            subtitle={t("Log hours for one or multiple team members")}
                         >
                             <form className="space-y-4" onSubmit={handleOvertimeSubmit}>
                                 <div className="space-y-2">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <span className="text-sm font-medium text-slate-700">
-                                            Employees ({selectedEmployeeIds.length} selected)
+                                            {t("Employees (")}{selectedEmployeeIds.length} {t("selected)")}
                                         </span>
                                         <div className="flex items-center gap-2">
                                             <button
@@ -452,7 +453,7 @@ export default function OvertimeTab({
                                                 onClick={handleSelectAllVisible}
                                                 className="cursor-pointer text-xs font-semibold text-teal-700 hover:underline"
                                             >
-                                                {allVisibleSelected ? "Unselect all" : "Select all"}
+                                                {allVisibleSelected ? t("Unselect all") : t("Select all")}
                                             </button>
                                             {selectedEmployeeIds.length > 0 && (
                                                 <button
@@ -460,7 +461,7 @@ export default function OvertimeTab({
                                                     onClick={() => setSelectedEmployeeIds([])}
                                                     className="cursor-pointer text-xs font-medium text-slate-400 hover:text-slate-600"
                                                 >
-                                                    Clear
+                                                    {t("Clear")}
                                                 </button>
                                             )}
                                         </div>
@@ -470,7 +471,7 @@ export default function OvertimeTab({
                                         type="search"
                                         value={employeeSearch}
                                         onChange={(e) => setEmployeeSearch(e.target.value)}
-                                        placeholder="Filter by name, code, or department..."
+                                        placeholder={t("Filter by name, code, or department...")}
                                         className={inputClass}
                                     />
 
@@ -507,14 +508,14 @@ export default function OvertimeTab({
                                         })}
                                         {filteredEmployees.length === 0 && (
                                             <p className="px-3 py-4 text-center text-xs text-slate-400">
-                                                No matching employees
+                                                {t("No matching employees")}
                                             </p>
                                         )}
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    <Field label="Date">
+                                    <Field label={t("Date")}>
                                         <input
                                             required
                                             type="date"
@@ -523,7 +524,7 @@ export default function OvertimeTab({
                                             onChange={(e) => setOtDate(e.target.value)}
                                         />
                                     </Field>
-                                    <Field label="Hours">
+                                    <Field label={t("Hours")}>
                                         <input
                                             required
                                             min=".5"
@@ -536,7 +537,7 @@ export default function OvertimeTab({
                                     </Field>
                                 </div>
 
-                                {canManage && <Field label="Multiplier">
+                                {canManage && <Field label={t("Multiplier")}>
                                     <input
                                         type="number"
                                         min="1"
@@ -547,14 +548,14 @@ export default function OvertimeTab({
                                     />
                                 </Field>}
 
-                                <Field label="Reason">
-                                    <textarea
+                                <Field label={t("Reason")}>
+                                    <textarea dir="auto"
                                         required
                                         rows={3}
                                         className={inputClass}
                                         value={otReason}
                                         onChange={(e) => setOtReason(e.target.value)}
-                                        placeholder="Explain why overtime was required"
+                                        placeholder={t("Explain why overtime was required")}
                                     />
                                 </Field>
 
@@ -564,10 +565,10 @@ export default function OvertimeTab({
                                     className={`w-full ${primaryBtnClass} disabled:opacity-60`}
                                 >
                                     {submittingBulk
-                                        ? "Submitting..."
+                                        ? t("Submitting...")
                                         : selectedEmployeeIds.length > 1
-                                            ? `Submit for ${selectedEmployeeIds.length} employees`
-                                            : "Submit overtime"}
+                                            ? t("Submit for {count} employees", { count: selectedEmployeeIds.length })
+                                            : t("Submit overtime")}
                                 </button>
                             </form>
                         </Panel>
@@ -576,8 +577,8 @@ export default function OvertimeTab({
 
                 <div className={showForm ? "xl:col-span-2" : "xl:col-span-3"}>
                     <Panel
-                        title="Overtime records"
-                        subtitle={`${overtimeList.length} entries`}
+                        title={t("Overtime records")}
+                        subtitle={t("{count} entries", { count: overtimeList.length })}
                         action={
                             <div className="flex flex-wrap items-center gap-2">
                                 {canManage && unpaidItems.length > 0 && (
@@ -588,8 +589,8 @@ export default function OvertimeTab({
                                         className="cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-100 active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:px-3.5 sm:py-2.5 sm:text-sm"
                                     >
                                         {markingAllPaid
-                                            ? "Marking paid..."
-                                            : `Mark all as paid (${unpaidItems.length})`}
+                                            ? t("Marking paid...")
+                                            : t("Mark all as paid ({count})", { count: unpaidItems.length })}
                                     </button>
                                 )}
                                 {canCreate && <button
@@ -597,7 +598,7 @@ export default function OvertimeTab({
                                     onClick={() => setShowForm((prev) => !prev)}
                                     className={`${primaryBtnClass} text-xs sm:text-sm`}
                                 >
-                                    {showForm ? "Close form" : "+ New"}
+                                    {showForm ? t("Close form") : t("+ New")}
                                 </button>}
                             </div>
                         }
@@ -626,7 +627,7 @@ export default function OvertimeTab({
                                     <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200/70 bg-white p-2.5 text-center">
                                         <div className="min-w-0">
                                             <p className="text-[10px] font-semibold uppercase text-slate-400">
-                                                Date
+                                                {t("Date")}
                                             </p>
                                             <p className="mt-0.5 truncate text-xs font-medium text-slate-700">
                                                 {dateLabel(x.date)}
@@ -634,15 +635,15 @@ export default function OvertimeTab({
                                         </div>
                                         <div className="min-w-0">
                                             <p className="text-[10px] font-semibold uppercase text-slate-400">
-                                                Hours
+                                                {t("Hours")}
                                             </p>
                                             <p className="mt-0.5 truncate text-xs font-bold tabular-nums text-slate-900">
-                                                {x.hours}h
+                                                {x.hours}{t("h")}
                                             </p>
                                         </div>
                                         <div className="min-w-0">
                                             <p className="text-[10px] font-semibold uppercase text-slate-400">
-                                                Est. pay
+                                                {t("Est. pay")}
                                             </p>
                                             <p className="mt-0.5 truncate text-xs font-bold tabular-nums text-slate-900">
                                                 {x.calculatedPay == null ? "—" : money(x.calculatedPay)}
@@ -656,23 +657,23 @@ export default function OvertimeTab({
 
                             {!overtimeList.length && (
                                 <EmptyState
-                                    title="No overtime records"
-                                    detail="Submitted overtime requests will appear here."
+                                    title={t("No overtime records")}
+                                    detail={t("Submitted overtime requests will appear here.")}
                                 />
                             )}
                         </div>
 
                         {/* Desktop Table View (>= md) */}
                         <div className="hidden overflow-x-auto md:block">
-                            <table className="w-full min-w-[760px] text-left text-sm">
+                            <table className="w-full min-w-[760px] text-start text-sm">
                                 <thead>
                                     <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
-                                        <th className="pb-3">Employee / details</th>
-                                        <th className="pb-3">Date</th>
-                                        <th className="pb-3">Hours</th>
-                                        <th className="pb-3">Est. pay</th>
-                                        <th className="pb-3">Status</th>
-                                        <th className="pb-3 text-right">Actions</th>
+                                        <th className="pb-3">{t("Employee / details")}</th>
+                                        <th className="pb-3">{t("Date")}</th>
+                                        <th className="pb-3">{t("Hours")}</th>
+                                        <th className="pb-3">{t("Est. pay")}</th>
+                                        <th className="pb-3">{t("Status")}</th>
+                                        <th className="pb-3 text-end">{t("Actions")}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
@@ -691,7 +692,7 @@ export default function OvertimeTab({
                                                 {dateLabel(x.date)}
                                             </td>
                                             <td className="py-3.5 font-medium tabular-nums text-slate-800">
-                                                {x.hours}h
+                                                {x.hours}{t("h")}
                                             </td>
                                             <td className="py-3.5 font-medium tabular-nums text-slate-800">
                                                 {x.calculatedPay == null ? "—" : money(x.calculatedPay)}
@@ -706,8 +707,8 @@ export default function OvertimeTab({
                                         <tr>
                                             <td colSpan={6}>
                                                 <EmptyState
-                                                    title="No overtime records"
-                                                    detail="Submitted overtime requests will appear here."
+                                                    title={t("No overtime records")}
+                                                    detail={t("Submitted overtime requests will appear here.")}
                                                 />
                                             </td>
                                         </tr>

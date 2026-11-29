@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "./Language";
+
 import React, { useEffect, useState } from "react";
 import {
     EmployeeItem,
@@ -40,6 +42,7 @@ export default function LeavesTab({
     onPostForm,
     onPatchStatus,
 }: LeavesTabProps) {
+    const t = useTranslation();
     const [leaveEmployeeId, setLeaveEmployeeId] = useState(
         employees[0]?.id ?? ""
     );
@@ -82,7 +85,7 @@ export default function LeavesTab({
             );
         }
         return (
-            <span className="block text-right text-xs text-slate-400">—</span>
+            <span className="block text-end text-xs text-slate-400">—</span>
         );
     }
 
@@ -91,8 +94,8 @@ export default function LeavesTab({
             {showForm && (
                 <div className="animate-drawer-slide">
                     <Panel
-                        title="New leave request"
-                        subtitle="Submit time away from work"
+                        title={t("New leave request")}
+                        subtitle={t("Submit time away from work")}
                     >
                         <form
                             className="space-y-4"
@@ -114,14 +117,14 @@ export default function LeavesTab({
                                 );
                             }}
                         >
-                            <Field label="Employee">
+                            <Field label={t("Employee")}>
                                 <select
                                     required
                                     className={inputClass}
                                     value={leaveEmployeeId}
                                     onChange={(e) => setLeaveEmployeeId(e.target.value)}
                                 >
-                                    <option value="">Select employee</option>
+                                    <option value="">{t("Select employee")}</option>
                                     {employees.map((e) => (
                                         <option key={e.id} value={e.id}>
                                             {e.fullName} ({e.employeeCode})
@@ -129,20 +132,20 @@ export default function LeavesTab({
                                     ))}
                                 </select>
                             </Field>
-                            <Field label="Leave type">
+                            <Field label={t("Leave type")}>
                                 <select
                                     className={inputClass}
                                     value={leaveType}
                                     onChange={(e) => setLeaveType(e.target.value)}
                                 >
-                                    <option value="ANNUAL">ANNUAL</option>
-                                    <option value="SICK">SICK</option>
-                                    <option value="EMERGENCY">EMERGENCY</option>
-                                    <option value="UNPAID">UNPAID</option>
+                                    <option value="ANNUAL">{t("ANNUAL")}</option>
+                                    <option value="SICK">{t("SICK")}</option>
+                                    <option value="EMERGENCY">{t("EMERGENCY")}</option>
+                                    <option value="UNPAID">{t("UNPAID")}</option>
                                 </select>
                             </Field>
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <Field label="Start date">
+                                <Field label={t("Start date")}>
                                     <input
                                         required
                                         type="date"
@@ -151,7 +154,7 @@ export default function LeavesTab({
                                         onChange={(e) => setLeaveStartDate(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="End date">
+                                <Field label={t("End date")}>
                                     <input
                                         required
                                         type="date"
@@ -161,18 +164,18 @@ export default function LeavesTab({
                                     />
                                 </Field>
                             </div>
-                            <Field label="Reason">
-                                <textarea
+                            <Field label={t("Reason")}>
+                                <textarea dir="auto"
                                     required
                                     rows={3}
                                     className={inputClass}
                                     value={leaveReason}
                                     onChange={(e) => setLeaveReason(e.target.value)}
-                                    placeholder="Reason for leave request"
+                                    placeholder={t("Reason for leave request")}
                                 />
                             </Field>
                             <button type="submit" className={`w-full ${primaryBtnClass}`}>
-                                Submit leave request
+                                {t("Submit leave request")}
                             </button>
                         </form>
                     </Panel>
@@ -181,15 +184,15 @@ export default function LeavesTab({
 
             <div className={showForm ? "xl:col-span-2" : "xl:col-span-3"}>
                 <Panel
-                    title="Leave requests"
-                    subtitle={`${leaveList.length} requests`}
+                    title={t("Leave requests")}
+                    subtitle={t("{count} requests", { count: leaveList.length })}
                     action={
                         canCreate && <button
                             type="button"
                             onClick={() => setShowForm((prev) => !prev)}
                             className={`${primaryBtnClass} shrink-0 text-xs sm:text-sm`}
                         >
-                            {showForm ? "Close form" : "+ New"}
+                            {showForm ? t("Close form") : t("+ New")}
                         </button>
                     }
                 >
@@ -216,10 +219,10 @@ export default function LeavesTab({
 
                                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/70 bg-white px-3 py-2 text-xs">
                                     <span className="rounded-lg bg-slate-100 px-2 py-1 font-medium text-slate-700">
-                                        {x.type}
+                                        {t(x.type)}
                                     </span>
                                     <span className="font-medium text-slate-600">
-                                        {dateLabel(x.startDate)} → {dateLabel(x.endDate)} ({x.totalDays}d)
+                                        {dateLabel(x.startDate)} → {dateLabel(x.endDate)} ({x.totalDays}{t("d)")}
                                     </span>
                                 </div>
 
@@ -231,22 +234,22 @@ export default function LeavesTab({
 
                         {!leaveList.length && (
                             <EmptyState
-                                title="No leave requests"
-                                detail="Submitted leave requests will appear here."
+                                title={t("No leave requests")}
+                                detail={t("Submitted leave requests will appear here.")}
                             />
                         )}
                     </div>
 
                     {/* Desktop Table View (>= md) */}
                     <div className="hidden overflow-x-auto md:block">
-                        <table className="w-full min-w-[700px] text-left text-sm">
+                        <table className="w-full min-w-[700px] text-start text-sm">
                             <thead>
                                 <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
-                                    <th className="pb-3">Employee / reason</th>
-                                    <th className="pb-3">Type</th>
-                                    <th className="pb-3">Dates</th>
-                                    <th className="pb-3">Status</th>
-                                    <th className="pb-3 text-right">Actions</th>
+                                    <th className="pb-3">{t("Employee / reason")}</th>
+                                    <th className="pb-3">{t("Type")}</th>
+                                    <th className="pb-3">{t("Dates")}</th>
+                                    <th className="pb-3">{t("Status")}</th>
+                                    <th className="pb-3 text-end">{t("Actions")}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
@@ -263,12 +266,12 @@ export default function LeavesTab({
                                         </td>
                                         <td className="py-3.5">
                                             <span className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">
-                                                {x.type}
+                                                {t(x.type)}
                                             </span>
                                         </td>
                                         <td className="py-3.5 text-slate-600">
                                             {dateLabel(x.startDate)} → {dateLabel(x.endDate)} (
-                                            {x.totalDays}d)
+                                            {x.totalDays}{t("d)")}
                                         </td>
                                         <td className="py-3.5">
                                             <StatusBadge status={x.status} />
@@ -280,8 +283,8 @@ export default function LeavesTab({
                                     <tr>
                                         <td colSpan={5}>
                                             <EmptyState
-                                                title="No leave requests"
-                                                detail="Submitted leave requests will appear here."
+                                                title={t("No leave requests")}
+                                                detail={t("Submitted leave requests will appear here.")}
                                             />
                                         </td>
                                     </tr>

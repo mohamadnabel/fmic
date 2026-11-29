@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import { LanguageProvider } from "@/src/components/erp/Language";
 
 export const metadata: Metadata = {
   title: "FMIC Workforce",
@@ -9,6 +10,6 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return <html lang="en" className="h-full antialiased">
-    <body className="min-h-full">{children}</body>
+    <body className="min-h-full"><LanguageProvider>{children}</LanguageProvider></body>
   </html>;
 }
