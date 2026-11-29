@@ -41,3 +41,12 @@ The access migration uses MySQL DDL, which commits each operation independently.
 Use Node.js 22 or newer and the same MySQL version as production. For a new disposable database, point `DATABASE_URL` to it and use `npx prisma db init` to create the base application tables, then `npm run access -- migrate`. Start the development server with `npm run dev`.
 
 Run `npm run build` for a production build. The HTTP integration suite requires an empty local MySQL database named `fmic_test` with the base tables and a local server configured to use it. Set `TEST_ORIGIN` to that server’s origin and match `APP_ORIGIN` if set. Run `npm run test:access`. The suite creates temporary employees and passwords, migrates and bootstraps the test database, tests permissions and isolation through the API, and removes its test records.
+
+
+## Performance reviews
+
+From **Performance reviews**, supervisors can submit a three-day or weekly rating and feedback for active employees assigned to them. The period is inclusive and ends on the selected date in Riyadh time. Each supervisor can submit one review per employee, cadence, and end date. The optional site field identifies the project or work location.
+
+ADMIN and CEO can read all reviews. Supervisors can read reviews they wrote for current assignments and any feedback about themselves. Employees in other roles can read only reviews about themselves. Reviews remain available to leadership and the employee after reassignment. Only supervisors can submit reviews.
+
+For the first deployment of this module, run `npm run access -- migrate-reviews` with the production database connection before deploying the application revision. This repeatable migration creates the review table. It uses the existing Employee and supervisor assignment tables.

@@ -4,12 +4,12 @@ import bcrypt from 'bcryptjs';
 import { readFile } from 'node:fs/promises';
 
 const operation = process.argv[2];
-if (!process.env.DATABASE_URL || !['migrate', 'bootstrap', 'recover-admin', 'prune'].includes(operation)) {
-  throw new Error('Set DATABASE_URL and choose migrate, bootstrap, recover-admin, or prune.');
+if (!process.env.DATABASE_URL || !['migrate', 'migrate-reviews', 'bootstrap', 'recover-admin', 'prune'].includes(operation)) {
+  throw new Error('Set DATABASE_URL and choose migrate, migrate-reviews, bootstrap, recover-admin, or prune.');
 }
 const connection = await mysql.createConnection(process.env.DATABASE_URL);
 try {
-  if (operation === 'migrate') {
+  if (operation === 'migrate' || operation === 'migrate-reviews') {
     const [[column]] = await connection.query(`
       SELECT COLUMN_TYPE AS type, CHARACTER_SET_NAME AS charset, COLLATION_NAME AS collation
       FROM information_schema.COLUMNS
@@ -19,29 +19,34 @@ try {
       throw new Error('Expected the existing Employee.id to be a VARCHAR primary key.');
     }
     const key = `${column.type} CHARACTER SET ${column.charset} COLLATE ${column.collation}`;
-    const sql = await readFile(new URL('../migrations/001-access.sql', import.meta.url), 'utf8');
+    const file = operation === 'migrate' ? '001-access.sql' : '002-performance-reviews.sql';
+    const sql = await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8');
     for (const statement of sql.replaceAll('__EMPLOYEE_KEY__', key).split(';').map(s => s.trim()).filter(Boolean)) {
       await connection.query(statement);
     }
-    // Expand existing columns in place without rewriting or removing stored values.
-    const columns = [
-      ['CustodyTransaction', 'status', "enum('PENDING','APPROVED','REJECTED')", "ENUM('PENDING','APPROVED','REJECTED','SETTLED') NOT NULL DEFAULT 'PENDING'"],
-      ['OvertimeLog', 'status', "enum('PENDING','APPROVED','REJECTED')", "ENUM('PENDING','APPROVED','REJECTED','PAID') NOT NULL DEFAULT 'PENDING'"],
-      ['CustodyTransaction', 'receiptUrl', 'varchar(191)', 'TEXT NULL'],
-    ];
-    for (const [table, name, expected, definition] of columns) {
-      const [[current]] = await connection.execute(
-        'SELECT COLUMN_TYPE AS type, CHARACTER_SET_NAME AS charset, COLLATION_NAME AS collation ' +
-        'FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?', [table, name]);
-      const next = definition.split(' NOT NULL')[0].split(' NULL')[0];
-      if (current?.type === next.replace(/^(ENUM|TEXT)/, value => value.toLowerCase())) continue;
-      if (current?.type !== expected || !/^\w+$/.test(current.charset ?? '') || !/^\w+$/.test(current.collation ?? '')) {
-        throw new Error(`Unexpected definition for ${table}.${name}. Review before applying the expansion.`);
+    if (operation === 'migrate-reviews') {
+      console.log('Performance review migration applied.');
+    } else {
+      // Expand existing columns in place without rewriting or removing stored values.
+      const columns = [
+        ['CustodyTransaction', 'status', "enum('PENDING','APPROVED','REJECTED')", "ENUM('PENDING','APPROVED','REJECTED','SETTLED') NOT NULL DEFAULT 'PENDING'"],
+        ['OvertimeLog', 'status', "enum('PENDING','APPROVED','REJECTED')", "ENUM('PENDING','APPROVED','REJECTED','PAID') NOT NULL DEFAULT 'PENDING'"],
+        ['CustodyTransaction', 'receiptUrl', 'varchar(191)', 'TEXT NULL'],
+      ];
+      for (const [table, name, expected, definition] of columns) {
+        const [[current]] = await connection.execute(
+          'SELECT COLUMN_TYPE AS type, CHARACTER_SET_NAME AS charset, COLLATION_NAME AS collation ' +
+          'FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?', [table, name]);
+        const next = definition.split(' NOT NULL')[0].split(' NULL')[0];
+        if (current?.type === next.replace(/^(ENUM|TEXT)/, value => value.toLowerCase())) continue;
+        if (current?.type !== expected || !/^\w+$/.test(current.charset ?? '') || !/^\w+$/.test(current.collation ?? '')) {
+          throw new Error(`Unexpected definition for ${table}.${name}. Review before applying the expansion.`);
+        }
+        const sql = definition.replace(next, `${next} CHARACTER SET ${current.charset} COLLATE ${current.collation}`);
+        await connection.query(`ALTER TABLE \`${table}\` MODIFY COLUMN \`${name}\` ${sql}`);
       }
-      const sql = definition.replace(next, `${next} CHARACTER SET ${current.charset} COLLATE ${current.collation}`);
-      await connection.query(`ALTER TABLE \`${table}\` MODIFY COLUMN \`${name}\` ${sql}`);
+      console.log('Access migration applied.');
     }
-    console.log('Access migration applied.');
   } else if (operation === 'bootstrap' || operation === 'recover-admin') {
     const code = process.argv[3]?.trim();
     if (!code || process.stdin.isTTY) throw new Error('Pass an existing employee code and pipe the temporary password through stdin.');

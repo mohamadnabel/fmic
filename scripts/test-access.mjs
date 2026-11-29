@@ -101,7 +101,7 @@ test('employee sign-in, session revocation, and role/employee isolation', async 
     });
 
     await t.test('no registration, anonymous reads or header impersonation', async () => {
-      for (const module of ['employees', 'custody', 'overtime', 'leaves', 'accounts']) {
+      for (const module of ['employees', 'custody', 'overtime', 'leaves', 'accounts', 'performance-reviews']) {
         await expect(401, '/api/' + module, { headers: { 'x-actor-id': admin.id, 'x-actor-role': 'ADMIN' } });
       }
       await expect(404, auth + '/register', { method: 'POST', body: {} });
@@ -174,6 +174,50 @@ test('employee sign-in, session revocation, and role/employee isolation', async 
       assert.deepEqual((await expect(200, '/api/overtime', { cookie: cookies.UNASSIGNED })).body.logs, []);
     });
 
+    await t.test('performance reviews enforce assignment and employee visibility', async () => {
+      for (let i = 0; i < 2; i++) {
+        const migration = cli('migrate-reviews');
+        assert.equal(migration.status, 0, migration.stderr);
+      }
+      const path = '/api/performance-reviews';
+      const assignment = [employees.SUPERVISOR.id, tech.id];
+      const body = { employeeId: tech.id, cadence: 'WEEKLY', periodEnd: date, rating: 4,
+        site: 'Test site', feedback: 'Work met project quality requirements.' };
+      const post = (role, status, payload = body) => expect(status, path, { method: 'POST', cookie: cookies[role], body: payload });
+
+      await post('ADMIN', 403);
+      await post('CEO', 403);
+      await post('TECHNICIAN', 403);
+      await post('ACCOUNTING', 403);
+      await post('SUPERVISOR', 403, { ...body, employeeId: unassigned.id });
+      await post('SUPERVISOR', 400, { ...body, periodEnd: '2026-02-30' });
+      await post('SUPERVISOR', 400, { ...body, rating: 6 });
+      const review = (await post('SUPERVISOR', 201)).body.id;
+      await post('SUPERVISOR', 409);
+      await post('SUPERVISOR', 201, { ...body, cadence: 'THREE_DAY' });
+
+      for (const role of ['ADMIN', 'CEO', 'SUPERVISOR', 'TECHNICIAN']) {
+        const response = await expect(200, path + '?cadence=WEEKLY', { cookie: cookies[role] });
+        assert.deepEqual(response.body.reviews.map(entry => entry.id), [review]);
+        assert.equal(response.body.reviews[0].feedback, body.feedback);
+        assert.match(response.cache, /no-store/);
+      }
+      for (const role of ['ACCOUNTING', 'UNASSIGNED']) {
+        const response = await expect(200, path + '?employeeId=' + tech.id, { cookie: cookies[role] });
+        assert.deepEqual(response.body.reviews, []);
+      }
+
+      await db.execute('DELETE FROM AuthAssignment WHERE supervisorId = ? AND employeeId = ?', assignment);
+      try {
+        const hidden = await expect(200, path, { cookie: cookies.SUPERVISOR });
+        assert.deepEqual(hidden.body.reviews, []);
+        await post('SUPERVISOR', 403, { ...body, periodEnd: '2026-01-11' });
+        assert.equal((await expect(200, path, { cookie: cookies.TECHNICIAN })).body.reviews.length, 2);
+      } finally {
+        await db.execute('INSERT INTO AuthAssignment (supervisorId, employeeId) VALUES (?, ?)', assignment);
+      }
+    });
+
     await t.test('role updates, resets, deactivation, expiration and logout revoke sessions', async () => {
       await expect(200, '/api/accounts', { cookie: cookies.CEO });
       await expect(403, '/api/accounts', { method: 'PATCH', cookie: cookies.CEO,
@@ -221,6 +265,7 @@ test('employee sign-in, session revocation, and role/employee isolation', async 
       assert.equal(result.status, 429);
     });
   } finally {
+    await db.query('DELETE FROM PerformanceReview WHERE employeeId IN (?)', [Object.values(employees).map(e => e.id)]).catch(() => {});
     for (const table of ['LeaveRequest', 'OvertimeLog', 'CustodyTransaction']) {
       await db.query(`DELETE FROM ${table} WHERE employeeId IN (?)`, [Object.values(employees).map(e => e.id)]);
     }

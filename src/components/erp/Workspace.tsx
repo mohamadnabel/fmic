@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Clock3, LayoutGrid, LogOut, Menu, PanelLeftClose,
+import { CalendarDays, ClipboardCheck, Clock3, LayoutGrid, LogOut, Menu, PanelLeftClose,
   PanelLeftOpen, RefreshCw, Search, Settings, ShieldCheck, Users, Wallet, X } from "lucide-react";
 import CompanyLogo from "./CompanyLogo";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -12,6 +12,7 @@ import EmployeeProfile from "./EmployeeProfile";
 import LeavesTab from "./LeavesTab";
 import OvertimeTab from "./OvertimeTab";
 import OverviewTab from "./OverviewTab";
+import PerformanceReviewsTab from "./PerformanceReviewsTab";
 import SignIn, { PasswordForm } from "./SignIn";
 import { initials, Panel, parseJsonSafe, type CustodyItem, type EmployeeItem, type LeaveItem, type OvertimeItem } from "./types";
 
@@ -21,6 +22,7 @@ const nav = [
   { id: "custody", label: "Custody & expenses", icon: Wallet },
   { id: "overtime", label: "Overtime", icon: Clock3 },
   { id: "leaves", label: "Leave requests", icon: CalendarDays },
+  { id: "reviews", label: "Performance reviews", icon: ClipboardCheck },
   { id: "accounts", label: "Accounts", icon: ShieldCheck },
   { id: "settings", label: "My account", icon: Settings },
 ] as const;
@@ -313,6 +315,7 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
           {section === "leaves" && <LeavesTab leaveList={matching(data.leaves, row => [row.reason, row.type, row.startDate])}
             employees={data.employees} canCreate={can.leave} canManage={can.manage} showForm={showForm} setShowForm={setShowForm}
             onPostForm={(...args) => mutate("POST", ...args)} onPatchStatus={(url, value, success) => mutate("PATCH", url, { status: value }, success)} />}
+          {section === "reviews" && <PerformanceReviewsTab user={user} employees={data.employees} notify={notify} />}
           {section === "accounts" && can.manage && <AccountsTab employees={data.employees} ownId={user.id} notify={notify} />}
         </div>}
       </div>
