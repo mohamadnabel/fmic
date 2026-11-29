@@ -2,11 +2,13 @@
 
 import { LanguageSwitch, useTranslation } from "./Language";
 
-import { CalendarDays, ClipboardCheck, Clock3, LayoutGrid, LogOut, Menu, PanelLeftClose,
+import { CalendarCheck2, CalendarDays, ClipboardCheck, Clock3, LayoutGrid, LogOut, Menu, PanelLeftClose,
   PanelLeftOpen, RefreshCw, Search, Settings, ShieldCheck, Users, Wallet, X } from "lucide-react";
 import CompanyLogo from "./CompanyLogo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { permissions, type SessionUser } from "@/src/lib/access-policy";
+import Attendance from "../attendance/Attendance";
+import { AttendanceOverview } from "../attendance/AttendanceInsight";
 import AccountsTab from "./AccountsTab";
 import CustodyTab from "./CustodyTab";
 import EmployeesTab from "./EmployeesTab";
@@ -24,6 +26,7 @@ const nav = [
   { id: "custody", label: "Custody & expenses", icon: Wallet },
   { id: "overtime", label: "Overtime", icon: Clock3 },
   { id: "leaves", label: "Leave requests", icon: CalendarDays },
+  { id: "attendance", label: "Attendance", icon: CalendarCheck2 },
   { id: "reviews", label: "Performance reviews", icon: ClipboardCheck },
   { id: "accounts", label: "Accounts", icon: ShieldCheck },
   { id: "settings", label: "My account", icon: Settings },
@@ -104,6 +107,7 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
 }) {
   const t = useTranslation();
   const [section, setSection] = useState(initialSection);
+  const [attendanceTab,setAttendanceTab]=useState<"clock"|"reports">();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -187,6 +191,7 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
     const canOpen = next === "employees" || next === "custody" ? can.manage
       : next === "overtime" ? can.overtime : next === "leaves" && can.leave;
     setSection(next);
+    if (next === "attendance") setAttendanceTab(undefined);
     setShowForm(openNew && canOpen);
     setQuery("");
     setStatus("");
@@ -297,6 +302,9 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
                 : user.role === "SUPERVISOR" ? <button className="fmic-primary" onClick={() => select("overtime", true)}>{t("Submit overtime")}</button>
                 : <button className="fmic-primary" onClick={() => select("leaves", true)}>{t("Request leave")}</button>}
             </section>
+            <AttendanceOverview role={user.role} open={(tab)=>{
+              select("attendance");setAttendanceTab(tab);
+            }} />
             <OverviewTab personal={user.role === "TECHNICIAN"} employees={data.employees} custodyList={data.transactions} overtimeList={data.logs}
               leavesList={data.leaves} onSelectTab={select} />
           </>}
@@ -314,6 +322,8 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
           {section === "custody" && <CustodyTab custodyList={matching(data.transactions, row => [row.description, row.type])}
             employees={data.employees} canInvoice={can.invoice} canManage={can.manage} showForm={showForm} setShowForm={setShowForm}
             onPostForm={(...args) => mutate("POST", ...args)} onPatchStatus={(url, value, success) => mutate("PATCH", url, { status: value }, success)} onNotify={notify} />}
+          {section === "overtime" && user.role !== "TECHNICIAN" && <button className="fmic-secondary"
+            onClick={()=>{select("attendance");setAttendanceTab("reports");}}>{t("View attendance and overtime suggestions")}</button>}
           {section === "overtime" && <OvertimeTab overtimeList={matching(data.logs, row => [row.reason, row.date])}
             employees={data.employees} submitEmployees={allowedOvertime} canCreate={can.overtime} canManage={can.manage} showForm={showForm} setShowForm={setShowForm}
             onPostForm={(...args) => mutate("POST", ...args)} onPatchStatus={(url, value, success) => mutate("PATCH", url, { status: value }, success)}
@@ -321,6 +331,7 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
           {section === "leaves" && <LeavesTab leaveList={matching(data.leaves, row => [row.reason, row.type, row.startDate])}
             employees={data.employees} canCreate={can.leave} canManage={can.manage} showForm={showForm} setShowForm={setShowForm}
             onPostForm={(...args) => mutate("POST", ...args)} onPatchStatus={(url, value, success) => mutate("PATCH", url, { status: value }, success)} />}
+          {section === "attendance" && <Attendance user={user} employees={data.employees} notify={notify} initialTab={attendanceTab} />}
           {section === "reviews" && <PerformanceReviewsTab user={user} employees={data.employees} notify={notify} />}
           {section === "accounts" && can.manage && <AccountsTab employees={data.employees} ownId={user.id} notify={notify} />}
         </div>}

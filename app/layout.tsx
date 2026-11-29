@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import MotionStyles from "@/src/components/erp/MotionStyles";
 import { LanguageProvider } from "@/src/components/erp/Language";

@@ -2,11 +2,13 @@
 
 import { useTranslation } from "./Language";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import AttendanceInsight from "../attendance/AttendanceInsight";
 import { initials, money, StatusBadge, type EmployeeItem } from "./types";
 
 export default function EmployeeProfile({ employee, onClose }: { employee: EmployeeItem; onClose: () => void }) {
   const t = useTranslation();
+  const [attendance,setAttendance]=useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
@@ -28,8 +30,14 @@ export default function EmployeeProfile({ employee, onClose }: { employee: Emplo
       <div><h2 id="employee-profile-name">{employee.fullName}</h2><p>{employee.jobTitle || employee.department}</p></div>
       <StatusBadge status={employee.isActive ? "ACTIVE" : "INACTIVE"} />
     </div>
-    <dl className="fmic-profile-fields">{fields.filter(([, value]) => value).map(([label, value]) =>
-      <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
+    <nav aria-label={t("Employee profile")} className="flex flex-wrap gap-2 px-5 pt-4">
+      <button className={attendance?"fmic-secondary":"fmic-primary"} aria-pressed={!attendance}
+        onClick={()=>setAttendance(false)}>{t("Profile details")}</button>
+      <button className={attendance?"fmic-primary":"fmic-secondary"} aria-pressed={attendance}
+        onClick={()=>setAttendance(true)}>{t("Attendance")}</button>
+    </nav>
+    {attendance?<div className="p-5"><AttendanceInsight employeeId={employee.id} history/></div>:<dl className="fmic-profile-fields">{fields.filter(([, value]) => value).map(([label, value]) =>
+      <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>}
     <button className="fmic-secondary m-5" onClick={onClose}>{t("Close profile")}</button>
   </dialog>;
 }

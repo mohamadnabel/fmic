@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SessionUser } from "@/src/lib/access-policy";
 import { evaluationRatings, followUpFields, isReviewCadence, isReviewDate, periodStart, reviewCadences, reviewRatings, reviewTemplates, riyadhToday,
   type PerformanceReview, type ReviewCadence } from "@/src/lib/performance-reviews";
+import AttendanceInsight from "../attendance/AttendanceInsight";
 import EvaluationForm, { EvaluationTotal, type EvaluationDraft } from "./EvaluationForm";
 import { EmptyState, Panel, type EmployeeItem } from "./types";
 
@@ -169,6 +170,8 @@ export default function PerformanceReviewsTab({ user, employees, notify }: {
     </Panel></div>}
 
     {supervisor && openEmployee && <div ref={form} tabIndex={-1}>
+      <div className="mb-4"><Panel title={t("Attendance context")}><AttendanceInsight employeeId={selected}
+        from={validEnd?periodStart(end,formCadence):undefined} to={end} /></Panel></div>
       <EvaluationForm key={selected} name={openEmployee.fullName} code={openEmployee.employeeCode}
         jobTitle={openEmployee.jobTitle} supervisor={user.fullName} period={period}
         evaluationDate={displayDate(riyadhToday())} minimumDate={end} saving={saving}
@@ -212,6 +215,9 @@ export default function PerformanceReviewsTab({ user, employees, notify }: {
               <div className="space-y-3 px-3 pb-3">
                 <p className="fmic-muted">{t("Job title")} · <bdi>{review.evaluation.jobTitle || "—"}</bdi></p>
                 <EvaluationTotal criteria={review.evaluation.criteria} />
+                <details><summary className="cursor-pointer text-sm text-teal-800">{t("Attendance context")}</summary>
+                  <AttendanceInsight employeeId={review.employeeId} from={periodStart(review.periodEnd,review.cadence)}
+                    to={review.periodEnd}/></details>
                 <dl className="grid gap-2">
                   {reviewTemplates[review.evaluation.template].criteria.map(([id, label]) => {
                     const item = review.evaluation!.criteria[id];

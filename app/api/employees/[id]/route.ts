@@ -177,7 +177,7 @@ export async function DELETE(
       return NextResponse.json(
         {
           error:
-            "Cannot delete employee because they have existing custody, overtime, leave, or performance review records.",
+            "Cannot delete employee because they have existing custody, overtime, leave, performance review, or attendance records.",
         },
         { status: 409 }
       );

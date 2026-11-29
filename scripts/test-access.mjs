@@ -269,6 +269,102 @@ test('employee sign-in, session revocation, and role/employee isolation', async 
       }
     });
 
+    await t.test('attendance GPS, roles, corrections, reports and concurrency', async () => {
+      const [migrate, rerun] = [cli('migrate-attendance'), cli('migrate-attendance')];
+      assert.equal(migrate.status, 0, migrate.stderr);
+      assert.equal(rerun.status, 0, rerun.stderr);
+      const day = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+      const module = '/api/attendance';
+      const send = (role, status, path, body, method = 'POST') =>
+        expect(status, module + path, { method, cookie: cookies[role], body });
+      const query = (role, status, path = '') => expect(status, module+path,{cookie:cookies[role]});
+      const schedule = { name:'Test warehouse', type:'WAREHOUSE', project:'Flooring', address:'Riyadh', latitude:24.7136,
+        longitude:46.6753, radius:150, active:true, supervisorId:employees.SUPERVISOR.id, notes:'',
+        employeeIds:[tech.id,admin.id], days:127,startMinute:0,endMinute:1439,breakMinutes:0,graceMinutes:10 };
+      await query('TECHNICIAN',200,'/clock');
+      await expect(401,module+'/clock');
+      for(const role of ['ACCOUNTING','TECHNICIAN','SUPERVISOR']) await send(role,403,'/locations',schedule);
+      const site=(await send('CEO',201,'/locations',schedule)).body.id;
+      const other=(await send('ADMIN',201,'/locations',{...schedule,name:'Test project',type:'PROJECT_SITE',employeeIds:[tech.id]})).body.id;
+      const denied=(await send('ADMIN',201,'/locations',{...schedule,name:'Restricted project',employeeIds:[unassigned.id]})).body.id;
+      const punch=(locationId=site, overrides={})=>({
+        action:'IN',locationId,requestId:randomUUID(),latitude:schedule.latitude,longitude:schedule.longitude,
+        accuracy:5,readingAt:Date.now(),...overrides,
+      });
+      await send('TECHNICIAN',403,'/clock',punch(denied));
+      await send('TECHNICIAN',422,'/clock',punch(site,{latitude:25}));
+      await send('TECHNICIAN',422,'/clock',punch(site,{accuracy:5000}));
+      await send('TECHNICIAN',422,'/clock',punch(site,{readingAt:Date.now()-600000}));
+      await send('TECHNICIAN',400,'/clock',punch(site,{latitude:91}));
+      const attempts = [punch(), punch()];
+      const races=await Promise.all(attempts.map(body=>request(module+'/clock',{method:'POST',cookie:cookies.TECHNICIAN,body})));
+      assert.deepEqual(races.map(r=>r.status).sort(),[201,409]);
+      const id=races.find(r=>r.status===201).body.id;
+      await send('TECHNICIAN',409,'/clock',punch());
+      await send('TECHNICIAN',409,'/clock',punch(other,{action:'OUT',sessionId:id}));
+      await send('TECHNICIAN',201,'/clock',punch(site,{action:'OUT',sessionId:id}));
+      await send('TECHNICIAN',409,'/clock',punch(site,{action:'OUT',sessionId:id}));
+      await send('TECHNICIAN',409,'/clock',attempts.find(body=>body.requestId===id));
+      const second=(await send('TECHNICIAN',201,'/clock',punch(other))).body.id;
+      await send('TECHNICIAN',201,'/clock',punch(other,{action:'OUT',sessionId:second}));
+      const row=(await query('TECHNICIAN',200,'?employeeId='+tech.id)).body.rows[0];
+      assert.equal(row.visits.length,2);
+      assert.ok(row.states.includes('Checked Out'));
+      assert.equal((await query('TECHNICIAN',200,'?employeeId='+admin.id)).body.rows.length,0);
+      assert.equal((await query('SUPERVISOR',200,'?employeeId='+unassigned.id)).body.rows.length,0);
+      assert.equal((await query('ACCOUNTING',200,'?details=1')).body.events.length,0);
+      const detail=(await query('CEO',200,'?details=1')).body.events;
+      assert.ok(detail.some(event=>event.flagged));
+      assert.ok(detail.some(event=>event.latitude===schedule.latitude));
+      for(const role of ['ADMIN','CEO','ACCOUNTING']) {
+        const response=await fetch(new URL(module+'/export',origin),{headers:{cookie:cookies[role]}});
+        assert.equal(response.status,200);
+        assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0,2).toString(),'PK');
+      }
+      for(const role of ['TECHNICIAN','SUPERVISOR']) await query(role,403,'/export');
+
+      const following = new Date(Date.parse(day)-86400000).toISOString().slice(0, 10);
+      const prior = new Date(Date.parse(day)-2*86400000).toISOString().slice(0,10);
+      const earlier = new Date(Date.parse(day)-3*86400000).toISOString().slice(0,10);
+      const future = new Date(Date.parse(day)+86400000).toISOString().slice(0,10);
+      await db.execute('UPDATE AttendanceAssignment SET assignedAt=? WHERE locationId IN (?,?)', [earlier+' 00:00:00',site,other]);
+      await send('CEO',200,'/locations',{...schedule,id:site,startMinute:1320,endMinute:360,breakMinutes:30});
+      const correction={employeeId:tech.id,locationId:site,workDay:prior,category:'GPS unavailable',
+        reason:'Approved site access, no GPS fix',requestedIn:prior+'T19:30:00.000Z',requestedOut:following+'T01:00:00.000Z'};
+      await send('TECHNICIAN',403,'/corrections',{...correction,employeeId:admin.id});
+      await send('SUPERVISOR',403,'/corrections',{...correction,employeeId:unassigned.id});
+      const correctionId=(await send('SUPERVISOR',201,'/corrections',correction)).body.id;
+      await send('SUPERVISOR',403,'/corrections',{id:correctionId,decision:'APPROVED',notes:'Verified'},'PATCH');
+      await send('ACCOUNTING',403,'/corrections',{id:correctionId,decision:'APPROVED',notes:'Verified'},'PATCH');
+      await send('ADMIN',200,'/corrections',{id:correctionId,decision:'APPROVED',notes:'Verified'},'PATCH');
+      await send('CEO',409,'/corrections',{id:correctionId,decision:'APPROVED',notes:'Verified'},'PATCH');
+      const historical=(await query('TECHNICIAN',200,'?from='+prior+'&to='+prior)).body.rows[0];
+      assert.equal(historical.minutes,300);
+      assert.equal(historical.lateMinutes,30);
+      assert.equal(historical.status,'Early Departure');
+      assert.equal(historical.verification,'Corrected');
+      assert.equal(historical.overtimeMinutes,0);
+      const visit2=randomUUID();
+      await db.execute(`INSERT INTO AttendanceSession
+        (id,employeeId,locationId,workDay,checkIn,checkOut,scheduledStart,scheduledEnd,breakMinutes,graceMinutes)
+        VALUES (?,?,?,?,?,?,?,?,0,0)`,[visit2,tech.id,other,prior,following+' 01:30:00',following+' 02:30:00',
+        prior+' 19:00:00',following+' 03:00:00']);
+      const combined=(await query('TECHNICIAN',200,'?from='+prior+'&to='+prior)).body.rows[0];
+      assert.equal(combined.visits.length,2);
+      assert.equal(combined.minutes,360);
+      const missingId=randomUUID();
+      await db.execute(`INSERT INTO AttendanceSession
+        (id,employeeId,locationId,workDay,checkIn,scheduledStart,scheduledEnd,breakMinutes,graceMinutes)
+        VALUES (?,?,?,?,?,?,?,30,10)`,[missingId,admin.id,site,prior,prior+' 19:05:00',prior+' 19:00:00',following+' 03:00:00']);
+      assert.equal((await query('ADMIN',200,'?employeeId='+admin.id+'&from='+prior+'&to='+prior)).body.rows[0].status,'Missing Check-Out');
+      assert.equal((await query('TECHNICIAN',200,'?from='+earlier+'&to='+earlier)).body.rows[0].status,'Absent');
+      const leaveId=randomUUID();
+      await db.execute(`INSERT INTO LeaveRequest (id,employeeId,type,startDate,endDate,totalDays,status)
+        VALUES (?,?,'ANNUAL',?,?,1,'APPROVED')`,[leaveId,tech.id,earlier,earlier]);
+      assert.equal((await query('TECHNICIAN',200,'?from='+earlier+'&to='+earlier)).body.rows[0].status,'On Approved Leave');
+      assert.equal((await query('TECHNICIAN',200,'?from='+future+'&to='+future)).body.rows[0].status,'Not Checked In');
+    });
+
     await t.test('role updates, resets, deactivation, expiration and logout revoke sessions', async () => {
       await expect(200, '/api/accounts', { cookie: cookies.CEO });
       await expect(403, '/api/accounts', { method: 'PATCH', cookie: cookies.CEO,
@@ -316,6 +412,10 @@ test('employee sign-in, session revocation, and role/employee isolation', async 
       assert.equal(result.status, 429);
     });
   } finally {
+    for (const table of ['AttendanceAudit','AttendanceEvent','AttendanceCorrection','AttendanceSession',
+      'AttendanceAssignmentArchive','AttendanceScheduleRevision','AttendanceAssignment','AttendanceSchedule','AttendanceLocation']) {
+      await db.query(`DELETE FROM ${table}`).catch(error=>{if(error.code!=='ER_NO_SUCH_TABLE')throw error;});
+    }
     await db.query('DELETE FROM PerformanceReview WHERE employeeId IN (?)', [Object.values(employees).map(e => e.id)]).catch(() => {});
     for (const table of ['LeaveRequest', 'OvertimeLog', 'CustodyTransaction']) {
       await db.query(`DELETE FROM ${table} WHERE employeeId IN (?)`, [Object.values(employees).map(e => e.id)]);

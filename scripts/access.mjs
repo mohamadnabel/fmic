@@ -4,18 +4,26 @@ import bcrypt from 'bcryptjs';
 import { readFile } from 'node:fs/promises';
 
 const operation = process.argv[2];
-if (!process.env.DATABASE_URL || !['migrate', 'migrate-reviews', 'migrate-employee-codes', 'bootstrap', 'recover-admin', 'prune'].includes(operation)) {
-  throw new Error('Set DATABASE_URL and choose migrate, migrate-reviews, migrate-employee-codes, bootstrap, recover-admin, or prune.');
+if (!process.env.DATABASE_URL || !['migrate', 'migrate-reviews', 'migrate-employee-codes', 'migrate-attendance', 'prune-attendance', 'bootstrap', 'recover-admin', 'prune'].includes(operation)) {
+  throw new Error('Set DATABASE_URL and choose migrate, migrate-reviews, migrate-employee-codes, migrate-attendance, prune-attendance, bootstrap, recover-admin, or prune.');
 }
 const connection = await mysql.createConnection(process.env.DATABASE_URL);
 try {
-  if (operation === 'migrate-employee-codes') {
+  if (operation === 'prune-attendance') {
+    const configured = Number(process.env.ATTENDANCE_GPS_RETENTION_DAYS ?? 30);
+    if (!Number.isInteger(configured) || configured < 1 || configured > 365) throw new Error('Invalid attendance GPS retention.');
+    const [result] = await connection.execute(`
+      UPDATE AttendanceEvent SET latitude = NULL, longitude = NULL, accuracy = NULL, distance = NULL, readingAt = NULL
+      WHERE recordedAt < TIMESTAMPADD(DAY, ?, UTC_TIMESTAMP(3)) AND (latitude IS NOT NULL OR readingAt IS NOT NULL)`,
+    [-configured]);
+    console.log(`Precise attendance location data cleared from ${result.affectedRows} expired event(s).`);
+  } else if (operation === 'migrate-employee-codes') {
     const sql = await readFile(new URL('../migrations/003-employee-codes.sql', import.meta.url), 'utf8');
     for (const statement of sql.split(';').map(value => value.trim()).filter(Boolean)) {
       await connection.query(statement);
     }
     console.log('Employee code migration applied.');
-  } else if (operation === 'migrate' || operation === 'migrate-reviews') {
+  } else if (operation === 'migrate' || operation === 'migrate-reviews' || operation === 'migrate-attendance') {
     const [[column]] = await connection.query(`
       SELECT COLUMN_TYPE AS type, CHARACTER_SET_NAME AS charset, COLLATION_NAME AS collation
       FROM information_schema.COLUMNS
@@ -25,12 +33,16 @@ try {
       throw new Error('Expected the existing Employee.id to be a VARCHAR primary key.');
     }
     const key = `${column.type} CHARACTER SET ${column.charset} COLLATE ${column.collation}`;
-    const file = operation === 'migrate' ? '001-access.sql' : '002-performance-reviews.sql';
+    const file = {
+      migrate: '001-access.sql', 'migrate-reviews': '002-performance-reviews.sql', 'migrate-attendance': '004-attendance.sql',
+    }[operation];
     const sql = await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8');
     for (const statement of sql.replaceAll('__EMPLOYEE_KEY__', key).split(';').map(s => s.trim()).filter(Boolean)) {
       await connection.query(statement);
     }
-    if (operation === 'migrate-reviews') {
+    if (operation === 'migrate-attendance') {
+      console.log('Attendance migration applied.');
+    } else if (operation === 'migrate-reviews') {
       console.log('Performance review migration applied.');
     } else {
       // Expand existing columns in place without rewriting or removing stored values.
