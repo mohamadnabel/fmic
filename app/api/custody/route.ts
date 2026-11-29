@@ -1,3 +1,5 @@
+import { employeeScope, problem, requireRole } from "@/src/lib/auth";
+import { leaders } from "@/src/lib/access-policy";
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
@@ -24,11 +26,14 @@ function cleanDescription(tx: any): string {
     .trim();
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const auth = await requireRole(req);
+    if (!auth.user) return auth.errorResponse;
+    const scope = employeeScope(auth.user);
     const [rawTransactions, employees] = await Promise.all([
-      db.orm.CustodyTransaction.all(),
-      db.orm.Employee.all(),
+      (scope ? db.orm.CustodyTransaction.where(m => m.employeeId.in(scope)).all() : db.orm.CustodyTransaction.all()),
+      (scope ? db.orm.Employee.where(m => m.id.in(scope)).all() : db.orm.Employee.all()),
     ]);
 
     const employeeMap = new Map(
@@ -110,6 +115,8 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const auth = await requireRole(req, [...leaders, "ACCOUNTING"]);
+    if (!auth.user) return auth.errorResponse;
     const body = await req.json();
     const rawType = String(body.type || "SETTLEMENT").trim().toUpperCase();
     const normalizedType = rawType === "EXPENSE" ? "SETTLEMENT" : rawType;
@@ -128,7 +135,7 @@ export async function POST(req: Request) {
     ).trim();
     const employeeId = String(body.employeeId || "").trim();
 
-    if (!employeeId || !rawDescription || Number.isNaN(amount) || amount <= 0) {
+    if (!employeeId || !rawDescription || !Number.isFinite(amount) || amount <= 0) {
       return NextResponse.json(
         { error: "employeeId, positive amount, and description are required" },
         { status: 400 }
@@ -138,6 +145,16 @@ export async function POST(req: Request) {
     const parentCustodyId = body.parentCustodyId
       ? String(body.parentCustodyId).trim()
       : null;
+
+    if (auth.user.role === "ACCOUNTING" && (type !== "SETTLEMENT" || !parentCustodyId)) {
+      return problem("Accounting can only add an invoice to an existing custody deposit", 403);
+    }
+    if (parentCustodyId) {
+      const parents = await db.orm.CustodyTransaction.where(m => m.id.eq(parentCustodyId)).all();
+      if (!parents.some(parent => parent.id === parentCustodyId && parent.type === "DEPOSIT" && parent.employeeId === employeeId)) {
+        return problem("The custody deposit does not belong to this employee", 400);
+      }
+    }
 
     const invoiceImageRaw = body.invoiceImage ?? body.receiptUrl ?? null;
     const receiptUrl =
@@ -151,6 +168,13 @@ export async function POST(req: Request) {
           ? Number(body.vatAmount)
           : calculateVatFromInclusiveTotal(amount)
         : 0;
+
+    if (!Number.isFinite(vatNumeric) || vatNumeric < 0 || vatNumeric > amount) {
+      return problem("Enter a valid VAT amount", 400);
+    }
+    if (receiptUrl && (receiptUrl.length > 60_000 || !/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$|^https:\/\//i.test(receiptUrl))) {
+      return problem("Use an HTTPS receipt URL or an image under 60 KB after compression", 400);
+    }
 
     const status = type === "DEPOSIT" ? "APPROVED" : "PENDING";
 

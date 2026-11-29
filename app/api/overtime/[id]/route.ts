@@ -1,3 +1,5 @@
+import { requireRole } from "@/src/lib/auth";
+import { leaders } from "@/src/lib/access-policy";
 import { NextResponse } from "next/server";
 import { db } from "../../../../src/prisma/db";
 
@@ -9,6 +11,8 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireRole(req, leaders);
+    if (!auth.user) return auth.errorResponse;
     const { id } = await context.params;
     const body = await req.json();
     const status = String(body.status || "").trim().toUpperCase() as OvertimeStatus;
@@ -24,6 +28,7 @@ export async function PATCH(
       .where((model: any) => model.id.eq(id))
       .update({
         status: status as any,
+        approvedBy: auth.user.id,
       });
 
     return NextResponse.json({ log: updated });

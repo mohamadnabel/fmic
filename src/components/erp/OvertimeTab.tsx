@@ -20,6 +20,9 @@ import {
 interface OvertimeTabProps {
     overtimeList: OvertimeItem[];
     employees: EmployeeItem[];
+    submitEmployees: EmployeeItem[];
+    canManage: boolean;
+    canCreate: boolean;
     showForm: boolean;
     setShowForm: React.Dispatch<React.SetStateAction<boolean>>;
     onPostForm: (
@@ -36,6 +39,9 @@ interface OvertimeTabProps {
 export default function OvertimeTab({
     overtimeList,
     employees,
+    submitEmployees,
+    canManage,
+    canCreate,
     showForm,
     setShowForm,
     onPostForm,
@@ -68,13 +74,13 @@ export default function OvertimeTab({
 
     const filteredEmployees = useMemo(() => {
         const q = employeeSearch.trim().toLowerCase();
-        if (!q) return employees;
-        return employees.filter((e) =>
+        if (!q) return submitEmployees;
+        return submitEmployees.filter((e) =>
             `${e.fullName} ${e.employeeCode} ${e.department || ""} ${e.jobTitle || ""}`
                 .toLowerCase()
                 .includes(q)
         );
-    }, [employees, employeeSearch]);
+    }, [submitEmployees, employeeSearch]);
 
     function toggleEmployee(id: string) {
         setSelectedEmployeeIds((prev) =>
@@ -293,6 +299,7 @@ export default function OvertimeTab({
                     : "grid grid-cols-1 gap-3 sm:gap-4 xl:grid-flow-col xl:grid-rows-2 xl:auto-cols-[calc((100%-2rem)/3)] xl:overflow-x-auto xl:pb-2";
 
     function renderItemActions(x: OvertimeItem) {
+        if (!canManage) return null;
         const statusUpper = String(x.status || "").toUpperCase();
         return (
             <div className="flex flex-wrap items-center justify-end gap-2">
@@ -529,7 +536,7 @@ export default function OvertimeTab({
                                     </Field>
                                 </div>
 
-                                <Field label="Multiplier">
+                                {canManage && <Field label="Multiplier">
                                     <input
                                         type="number"
                                         min="1"
@@ -538,7 +545,7 @@ export default function OvertimeTab({
                                         value={otMultiplier}
                                         onChange={(e) => setOtMultiplier(e.target.value)}
                                     />
-                                </Field>
+                                </Field>}
 
                                 <Field label="Reason">
                                     <textarea
@@ -573,7 +580,7 @@ export default function OvertimeTab({
                         subtitle={`${overtimeList.length} entries`}
                         action={
                             <div className="flex flex-wrap items-center gap-2">
-                                {unpaidItems.length > 0 && (
+                                {canManage && unpaidItems.length > 0 && (
                                     <button
                                         type="button"
                                         disabled={markingAllPaid}
@@ -585,13 +592,13 @@ export default function OvertimeTab({
                                             : `Mark all as paid (${unpaidItems.length})`}
                                     </button>
                                 )}
-                                <button
+                                {canCreate && <button
                                     type="button"
                                     onClick={() => setShowForm((prev) => !prev)}
                                     className={`${primaryBtnClass} text-xs sm:text-sm`}
                                 >
                                     {showForm ? "Close form" : "+ New"}
-                                </button>
+                                </button>}
                             </div>
                         }
                     >
@@ -638,7 +645,7 @@ export default function OvertimeTab({
                                                 Est. pay
                                             </p>
                                             <p className="mt-0.5 truncate text-xs font-bold tabular-nums text-slate-900">
-                                                {money(x.calculatedPay)}
+                                                {x.calculatedPay == null ? "—" : money(x.calculatedPay)}
                                             </p>
                                         </div>
                                     </div>
@@ -687,7 +694,7 @@ export default function OvertimeTab({
                                                 {x.hours}h
                                             </td>
                                             <td className="py-3.5 font-medium tabular-nums text-slate-800">
-                                                {money(x.calculatedPay)}
+                                                {x.calculatedPay == null ? "—" : money(x.calculatedPay)}
                                             </td>
                                             <td className="py-3.5">
                                                 <StatusBadge status={x.status} />

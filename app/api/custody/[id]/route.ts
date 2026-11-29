@@ -1,3 +1,5 @@
+import { requireRole } from "@/src/lib/auth";
+import { leaders } from "@/src/lib/access-policy";
 import { NextResponse } from "next/server";
 import { db } from "../../../../src/prisma/db";
 
@@ -9,6 +11,8 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireRole(req, leaders);
+    if (!auth.user) return auth.errorResponse;
     const { id } = await context.params;
     const body = await req.json();
     const rawStatus = String(body.status || "").trim().toUpperCase();
@@ -44,9 +48,7 @@ export async function PATCH(
       .where((model: any) => model.id.eq(id))
       .update({
         status: status as any,
-        reviewedBy: body.reviewedBy
-          ? String(body.reviewedBy).trim()
-          : existing.reviewedBy ?? null,
+        reviewedBy: auth.user.id,
         rejectionReason:
           status === "REJECTED"
             ? body.rejectionReason
@@ -66,10 +68,12 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireRole(req, leaders);
+    if (!auth.user) return auth.errorResponse;
     const { id } = await context.params;
 
     if (!id || !id.trim()) {

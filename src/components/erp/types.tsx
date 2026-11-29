@@ -51,7 +51,7 @@ export interface OvertimeItem {
     employeeId: string;
     date: string;
     hours: string;
-    calculatedPay: string;
+    calculatedPay: string | null;
     reason: string;
     status: string;
     employee?: {
@@ -184,14 +184,14 @@ export function Panel({
 }) {
     return (
         <section className="rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-300 hover:border-slate-300/90 hover:shadow-md" >
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4" >
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5" >
                 <div>
                     <h2 className="font-semibold text-slate-900" > {title} </h2>
                     {subtitle && <p className="mt-1 text-sm text-slate-500" > {subtitle} </p>}
                 </div>
                 {action}
             </div>
-            < div className="p-5" > {children} </div>
+            < div className="p-4 sm:p-5" > {children} </div>
         </section>
     );
 }

@@ -1,3 +1,5 @@
+import { requireRole } from "@/src/lib/auth";
+import { leaders } from "@/src/lib/access-policy";
 import { NextResponse } from "next/server";
 import { db } from "../../../../src/prisma/db";
 
@@ -6,6 +8,8 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireRole(req, leaders);
+    if (!auth.user) return auth.errorResponse;
     const { id } = await context.params;
     const body = await req.json();
     const status = body.status as "APPROVED" | "REJECTED";
@@ -21,6 +25,7 @@ export async function PATCH(
       .where((model: any) => model.id.eq(id))
       .update({
         status,
+        approvedBy: auth.user.id,
       });
 
     return NextResponse.json({ leave: updated });

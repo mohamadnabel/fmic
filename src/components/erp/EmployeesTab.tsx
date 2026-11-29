@@ -14,7 +14,10 @@ import {
     primaryBtnClass,
 } from "./types";
 
+import EmployeeProfile from "./EmployeeProfile";
+
 interface EmployeesTabProps {
+    canManage: boolean;
     employees: EmployeeItem[];
     showForm: boolean;
     setShowForm: React.Dispatch<React.SetStateAction<boolean>>;
@@ -30,12 +33,14 @@ interface EmployeesTabProps {
 
 export default function EmployeesTab({
     employees,
+    canManage,
     showForm,
     setShowForm,
     onPostForm,
     onRefresh,
     onNotify,
 }: EmployeesTabProps) {
+    const [profile, setProfile] = useState<EmployeeItem | null>(null);
     const [search, setSearch] = useState("");
 
     // Edit employee state
@@ -44,7 +49,6 @@ export default function EmployeesTab({
     );
     const [editName, setEditName] = useState("");
     const [editEmail, setEditEmail] = useState("");
-    const [editRole, setEditRole] = useState("EMPLOYEE");
     const [editNationality, setEditNationality] = useState("");
     const [editIdNumber, setEditIdNumber] = useState("");
     const [editJobTitle, setEditJobTitle] = useState("");
@@ -63,8 +67,6 @@ export default function EmployeesTab({
     const [empCode, setEmpCode] = useState("");
     const [empName, setEmpName] = useState("");
     const [empEmail, setEmpEmail] = useState("");
-    const [empPassword, setEmpPassword] = useState("");
-    const [empRole, setEmpRole] = useState("EMPLOYEE");
     const [empNationality, setEmpNationality] = useState("Saudi");
     const [empIdNumber, setEmpIdNumber] = useState("");
     const [empJobTitle, setEmpJobTitle] = useState("");
@@ -89,7 +91,6 @@ export default function EmployeesTab({
         setEditingEmployee(emp);
         setEditName(emp.fullName || "");
         setEditEmail(emp.email || "");
-        setEditRole(emp.role || "EMPLOYEE");
         setEditNationality(emp.nationality || "");
         setEditIdNumber(emp.iqamaOrNationalId || "");
         setEditJobTitle(emp.jobTitle || "");
@@ -112,7 +113,6 @@ export default function EmployeesTab({
                 body: JSON.stringify({
                     fullName: editName,
                     email: editEmail,
-                    role: editRole,
                     nationality: editNationality,
                     iqamaOrNationalId: editIdNumber,
                     jobTitle: editJobTitle,
@@ -167,9 +167,21 @@ export default function EmployeesTab({
         }
     }
 
+    function employeeActions(employee: EmployeeItem) {
+        if (!canManage) return null;
+        return <div className="flex justify-end gap-2">
+            <button type="button" className="fmic-secondary" onClick={() => openEditEmployee(employee)}>Edit</button>
+            <button type="button" disabled={deletingEmployeeId === employee.id}
+                onClick={() => void handleDeleteEmployee(employee)}
+                className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100">
+                {deletingEmployeeId === employee.id ? "Deleting…" : "Delete"}
+            </button>
+        </div>;
+    }
+
     return (
         <div className="space-y-6">
-            {(showForm || editingEmployee) && (
+            {canManage && (showForm || editingEmployee) && (
                 <div className="animate-drawer-slide">
                     <Panel
                         title={
@@ -179,7 +191,7 @@ export default function EmployeesTab({
                         }
                         subtitle={
                             editingEmployee
-                                ? "Update employee profile, role, department, and compensation"
+                                ? "Update employee profile, department, and compensation"
                                 : "Create a new employee record"
                         }
                         action={
@@ -216,18 +228,6 @@ export default function EmployeesTab({
                                         value={editEmail}
                                         onChange={(e) => setEditEmail(e.target.value)}
                                     />
-                                </Field>
-                                <Field label="Role">
-                                    <select
-                                        className={inputClass}
-                                        value={editRole}
-                                        onChange={(e) => setEditRole(e.target.value)}
-                                    >
-                                        <option value="EMPLOYEE">EMPLOYEE</option>
-                                        <option value="MANAGER">MANAGER</option>
-                                        <option value="ACCOUNTANT">ACCOUNTANT</option>
-                                        <option value="ADMIN">ADMIN</option>
-                                    </select>
                                 </Field>
                                 <Field label="Nationality">
                                     <input
@@ -324,8 +324,6 @@ export default function EmployeesTab({
                                             employeeCode: empCode,
                                             fullName: empName,
                                             email: empEmail,
-                                            password: empPassword || undefined,
-                                            role: empRole,
                                             nationality: empNationality,
                                             iqamaOrNationalId: empIdNumber,
                                             jobTitle: empJobTitle,
@@ -340,7 +338,6 @@ export default function EmployeesTab({
                                             setEmpCode("");
                                             setEmpName("");
                                             setEmpEmail("");
-                                            setEmpPassword("");
                                             setEmpIdNumber("");
                                             setEmpJobTitle("");
                                             setEmpDepartment("");
@@ -378,27 +375,6 @@ export default function EmployeesTab({
                                         value={empEmail}
                                         onChange={(e) => setEmpEmail(e.target.value)}
                                     />
-                                </Field>
-                                <Field label="Initial password">
-                                    <input
-                                        type="password"
-                                        className={inputClass}
-                                        value={empPassword}
-                                        onChange={(e) => setEmpPassword(e.target.value)}
-                                        placeholder="Optional"
-                                    />
-                                </Field>
-                                <Field label="Role">
-                                    <select
-                                        className={inputClass}
-                                        value={empRole}
-                                        onChange={(e) => setEmpRole(e.target.value)}
-                                    >
-                                        <option value="EMPLOYEE">EMPLOYEE</option>
-                                        <option value="MANAGER">MANAGER</option>
-                                        <option value="ACCOUNTANT">ACCOUNTANT</option>
-                                        <option value="ADMIN">ADMIN</option>
-                                    </select>
                                 </Field>
                                 <Field label="Nationality">
                                     <input
@@ -481,12 +457,13 @@ export default function EmployeesTab({
                     <div className="flex flex-wrap items-center gap-2">
                         <input
                             type="search"
+                            aria-label="Search employees"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search employees..."
                             className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 outline-none focus:border-teal-500"
                         />
-                        <button
+                        {canManage && <button
                             type="button"
                             onClick={() => {
                                 setEditingEmployee(null);
@@ -495,19 +472,33 @@ export default function EmployeesTab({
                             className={primaryBtnClass}
                         >
                             {showForm ? "Close form" : "+ Add employee"}
-                        </button>
+                        </button>}
                     </div>
                 }
             >
-                <div className="overflow-x-auto">
+                <ul className="divide-y divide-slate-100 md:hidden">
+                    {filteredEmployees.map(emp => <li key={emp.id} className="space-y-3 py-3">
+                        <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                                <button className="text-left font-semibold text-teal-800 hover:underline" onClick={() => setProfile(emp)}>{emp.fullName}</button>
+                                <p className="fmic-muted break-all">{emp.employeeCode}</p>
+                                <p className="fmic-muted">{[emp.jobTitle, emp.department].filter(Boolean).join(" · ")}</p>
+                            </div>
+                            <StatusBadge status={emp.isActive ? "ACTIVE" : "INACTIVE"} />
+                        </div>
+                        {employeeActions(emp)}
+                    </li>)}
+                </ul>
+                {!filteredEmployees.length && <EmptyState title="No employees found" detail="Adjust your search to find an employee." />}
+                {filteredEmployees.length > 0 && <div className="hidden overflow-x-auto md:block">
                     <table className="w-full min-w-[760px] text-left text-sm">
                         <thead>
                             <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
                                 <th className="pb-3">Employee</th>
-                                <th className="pb-3">Role / Dept</th>
+                                <th className="pb-3">Job title / Department</th>
                                 <th className="pb-3">Basic salary</th>
                                 <th className="pb-3">Status</th>
-                                <th className="pb-3 text-right">Actions</th>
+                                {canManage && <th className="pb-3 text-right">Actions</th>}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -522,68 +513,37 @@ export default function EmployeesTab({
                                                 {initials(emp.fullName)}
                                             </div>
                                             <div>
-                                                <p className="font-semibold text-slate-800">
-                                                    {emp.fullName}
-                                                </p>
+                                                <button className="font-semibold text-teal-800 underline-offset-4 hover:underline" onClick={() => setProfile(emp)}>{emp.fullName}</button>
                                                 <p className="text-xs text-slate-400">
-                                                    {emp.employeeCode} · {emp.email}
+                                                    {emp.employeeCode}{emp.email ? ` · ${emp.email}` : ""}
                                                 </p>
                                             </div>
                                         </div>
                                     </td>
                                     <td className="py-3.5 text-slate-600">
                                         <p className="font-medium text-slate-700">
-                                            {emp.jobTitle || emp.role}
+                                            {emp.jobTitle || "—"}
                                         </p>
                                         <p className="text-xs text-slate-400">
                                             {emp.department || "—"}
                                         </p>
                                     </td>
                                     <td className="py-3.5 font-medium tabular-nums text-slate-800">
-                                        {money(emp.basicSalary)}
+                                        {emp.basicSalary == null ? "—" : money(emp.basicSalary)}
                                     </td>
                                     <td className="py-3.5">
                                         <StatusBadge
                                             status={emp.isActive !== false ? "ACTIVE" : "INACTIVE"}
                                         />
                                     </td>
-                                    <td className="py-3.5 text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => openEditEmployee(emp)}
-                                                className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                                            >
-                                                Adjust
-                                            </button>
-                                            <button
-                                                type="button"
-                                                disabled={deletingEmployeeId === emp.id}
-                                                onClick={() => handleDeleteEmployee(emp)}
-                                                className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                                            >
-                                                {deletingEmployeeId === emp.id
-                                                    ? "Deleting..."
-                                                    : "Delete"}
-                                            </button>
-                                        </div>
-                                    </td>
+                                    {canManage && <td className="py-3.5 text-right">{employeeActions(emp)}</td>}
                                 </tr>
                             ))}
-                            {!filteredEmployees.length && (
-                                <tr>
-                                    <td colSpan={5}>
-                                        <EmptyState
-                                            title="No employees found"
-                                            detail="Add an employee or adjust your search."
-                                        />
-                                    </td>
-                                </tr>
-                            )}
                         </tbody>
                     </table>
-                </div>
+                </div>}
             </Panel>
+            {profile && <EmployeeProfile employee={profile} onClose={() => setProfile(null)} />}
         </div>
     );
 }

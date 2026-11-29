@@ -16,7 +16,7 @@ import type {
 } from '@prisma/orm-mysql/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'6ecde77488010a2c5291b5836074abf42eb7dacc135a065f0de463a3602b3308'>;
+  StorageHashBase<'45e7f4151118c59e516c7ad01e43409f7c32d6ff5bb02f646b2e5d9c3db6b815'>;
 export type ExecutionHash =
   ExecutionHashBase<'b0a84a3f1029ea51ac45577bd2b4def0118aa3467857e9952eb415fe7b1ed84e'>;
 export type ProfileHash =
@@ -191,8 +191,8 @@ type FieldTypeOverrides = {
     readonly models: {
       readonly CustodyTransaction: {
         readonly status: {
-          readonly output: 'PENDING' | 'APPROVED' | 'REJECTED';
-          readonly input: 'PENDING' | 'APPROVED' | 'REJECTED';
+          readonly output: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SETTLED';
+          readonly input: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SETTLED';
         };
         readonly type: {
           readonly output: 'DEPOSIT' | 'SETTLEMENT' | 'RETURN';
@@ -217,8 +217,8 @@ type FieldTypeOverrides = {
       };
       readonly OvertimeLog: {
         readonly status: {
-          readonly output: 'PENDING' | 'APPROVED' | 'REJECTED';
-          readonly input: 'PENDING' | 'APPROVED' | 'REJECTED';
+          readonly output: 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID';
+          readonly input: 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID';
         };
       };
     };
@@ -244,8 +244,8 @@ type ColumnTypeOverrides = {
   readonly __unbound__: {
     readonly CustodyTransaction: {
       readonly status: {
-        readonly output: 'PENDING' | 'APPROVED' | 'REJECTED';
-        readonly input: 'PENDING' | 'APPROVED' | 'REJECTED';
+        readonly output: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SETTLED';
+        readonly input: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SETTLED';
       };
       readonly type: {
         readonly output: 'DEPOSIT' | 'SETTLEMENT' | 'RETURN';
@@ -270,8 +270,8 @@ type ColumnTypeOverrides = {
     };
     readonly OvertimeLog: {
       readonly status: {
-        readonly output: 'PENDING' | 'APPROVED' | 'REJECTED';
-        readonly input: 'PENDING' | 'APPROVED' | 'REJECTED';
+        readonly output: 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID';
+        readonly input: 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID';
       };
     };
   };
@@ -447,10 +447,9 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly receiptUrl: {
-                  readonly dataType: 'mysql/varchar';
-                  readonly codecId: 'sql/varchar@1';
+                  readonly dataType: 'mysql/text';
+                  readonly codecId: 'mysql/text@1';
                   readonly nullable: true;
-                  readonly typeParams: { readonly length: 191 };
                   readonly many: false;
                 };
                 readonly rejectionReason: {
@@ -476,7 +475,7 @@ type ContractBase = Omit<
                     readonly value: DefaultLiteralValue<'mysql/enum@1', 'PENDING'>;
                   };
                   readonly typeParams: {
-                    readonly values: readonly ['PENDING', 'APPROVED', 'REJECTED'];
+                    readonly values: readonly ['PENDING', 'APPROVED', 'REJECTED', 'SETTLED'];
                   };
                   readonly many: false;
                 };
@@ -877,7 +876,7 @@ type ContractBase = Omit<
                     readonly value: DefaultLiteralValue<'mysql/enum@1', 'PENDING'>;
                   };
                   readonly typeParams: {
-                    readonly values: readonly ['PENDING', 'APPROVED', 'REJECTED'];
+                    readonly values: readonly ['PENDING', 'APPROVED', 'REJECTED', 'PAID'];
                   };
                   readonly many: false;
                 };
@@ -1031,6 +1030,10 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['PENDING', 'APPROVED', 'REJECTED'];
             };
+            readonly CustodyStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PENDING', 'APPROVED', 'REJECTED', 'SETTLED'];
+            };
             readonly CustodyType: {
               readonly kind: 'valueSet';
               readonly values: readonly ['DEPOSIT', 'SETTLEMENT', 'RETURN'];
@@ -1038,6 +1041,10 @@ type ContractBase = Omit<
             readonly LeaveType: {
               readonly kind: 'valueSet';
               readonly values: readonly ['ANNUAL', 'SICK', 'UNPAID', 'EMERGENCY'];
+            };
+            readonly OvertimeStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PENDING', 'APPROVED', 'REJECTED', 'PAID'];
             };
             readonly Role: {
               readonly kind: 'valueSet';
@@ -1123,11 +1130,7 @@ type ContractBase = Omit<
               };
               readonly receiptUrl: {
                 readonly nullable: true;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'sql/varchar@1';
-                  readonly typeParams: { readonly length: 191 };
-                };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mysql/text@1' };
               };
               readonly rejectionReason: {
                 readonly nullable: true;
@@ -1773,6 +1776,15 @@ type ContractBase = Omit<
               { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
             ];
           };
+          readonly CustodyStatus: {
+            readonly codecId: 'mysql/enum@1';
+            readonly members: readonly [
+              { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'APPROVED'; readonly value: 'APPROVED' },
+              { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
+              { readonly name: 'SETTLED'; readonly value: 'SETTLED' },
+            ];
+          };
           readonly CustodyType: {
             readonly codecId: 'mysql/enum@1';
             readonly members: readonly [
@@ -1788,6 +1800,15 @@ type ContractBase = Omit<
               { readonly name: 'SICK'; readonly value: 'SICK' },
               { readonly name: 'UNPAID'; readonly value: 'UNPAID' },
               { readonly name: 'EMERGENCY'; readonly value: 'EMERGENCY' },
+            ];
+          };
+          readonly OvertimeStatus: {
+            readonly codecId: 'mysql/enum@1';
+            readonly members: readonly [
+              { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'APPROVED'; readonly value: 'APPROVED' },
+              { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
+              { readonly name: 'PAID'; readonly value: 'PAID' },
             ];
           };
           readonly Role: {
@@ -1806,6 +1827,12 @@ type ContractBase = Omit<
             { readonly name: 'APPROVED'; readonly value: 'APPROVED' },
             { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
           ];
+          readonly CustodyStatus: readonly [
+            { readonly name: 'PENDING'; readonly value: 'PENDING' },
+            { readonly name: 'APPROVED'; readonly value: 'APPROVED' },
+            { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
+            { readonly name: 'SETTLED'; readonly value: 'SETTLED' },
+          ];
           readonly CustodyType: readonly [
             { readonly name: 'DEPOSIT'; readonly value: 'DEPOSIT' },
             { readonly name: 'SETTLEMENT'; readonly value: 'SETTLEMENT' },
@@ -1816,6 +1843,12 @@ type ContractBase = Omit<
             { readonly name: 'SICK'; readonly value: 'SICK' },
             { readonly name: 'UNPAID'; readonly value: 'UNPAID' },
             { readonly name: 'EMERGENCY'; readonly value: 'EMERGENCY' },
+          ];
+          readonly OvertimeStatus: readonly [
+            { readonly name: 'PENDING'; readonly value: 'PENDING' },
+            { readonly name: 'APPROVED'; readonly value: 'APPROVED' },
+            { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
+            { readonly name: 'PAID'; readonly value: 'PAID' },
           ];
           readonly Role: readonly [
             { readonly name: 'EMPLOYEE'; readonly value: 'EMPLOYEE' },

@@ -17,6 +17,8 @@ import {
 interface LeavesTabProps {
     leaveList: LeaveItem[];
     employees: EmployeeItem[];
+    canManage: boolean;
+    canCreate: boolean;
     showForm: boolean;
     setShowForm: React.Dispatch<React.SetStateAction<boolean>>;
     onPostForm: (
@@ -31,6 +33,8 @@ interface LeavesTabProps {
 export default function LeavesTab({
     leaveList,
     employees,
+    canManage,
+    canCreate,
     showForm,
     setShowForm,
     onPostForm,
@@ -57,7 +61,7 @@ export default function LeavesTab({
     }, [employees, leaveEmployeeId]);
 
     function renderRowActions(x: LeaveItem) {
-        if (x.status === "PENDING") {
+        if (canManage && x.status === "PENDING") {
             return (
                 <TableActions
                     approve={() =>
@@ -180,7 +184,7 @@ export default function LeavesTab({
                     title="Leave requests"
                     subtitle={`${leaveList.length} requests`}
                     action={
-                        <button
+                        canCreate && <button
                             type="button"
                             onClick={() => setShowForm((prev) => !prev)}
                             className={`${primaryBtnClass} shrink-0 text-xs sm:text-sm`}

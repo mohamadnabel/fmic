@@ -46,6 +46,27 @@
               }
             ]
           },
+          "CustodyStatus": {
+            "codecId": "mysql/enum@1",
+            "members": [
+              {
+                "name": "PENDING",
+                "value": "PENDING"
+              },
+              {
+                "name": "APPROVED",
+                "value": "APPROVED"
+              },
+              {
+                "name": "REJECTED",
+                "value": "REJECTED"
+              },
+              {
+                "name": "SETTLED",
+                "value": "SETTLED"
+              }
+            ]
+          },
           "CustodyType": {
             "codecId": "mysql/enum@1",
             "members": [
@@ -81,6 +102,27 @@
               {
                 "name": "EMERGENCY",
                 "value": "EMERGENCY"
+              }
+            ]
+          },
+          "OvertimeStatus": {
+            "codecId": "mysql/enum@1",
+            "members": [
+              {
+                "name": "PENDING",
+                "value": "PENDING"
+              },
+              {
+                "name": "APPROVED",
+                "value": "APPROVED"
+              },
+              {
+                "name": "REJECTED",
+                "value": "REJECTED"
+              },
+              {
+                "name": "PAID",
+                "value": "PAID"
               }
             ]
           },
@@ -163,11 +205,8 @@
               "receiptUrl": {
                 "nullable": true,
                 "type": {
-                  "codecId": "sql/varchar@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "length": 191
-                  }
+                  "codecId": "mysql/text@1",
+                  "kind": "scalar"
                 }
               },
               "rejectionReason": {
@@ -198,7 +237,7 @@
                 },
                 "valueSet": {
                   "entityKind": "enum",
-                  "entityName": "ApprovalStatus",
+                  "entityName": "CustodyStatus",
                   "namespaceId": "__unbound__",
                   "plane": "domain"
                 }
@@ -900,7 +939,7 @@
                 },
                 "valueSet": {
                   "entityKind": "enum",
-                  "entityName": "ApprovalStatus",
+                  "entityName": "OvertimeStatus",
                   "namespaceId": "__unbound__",
                   "plane": "domain"
                 }
@@ -1196,12 +1235,9 @@
                   }
                 },
                 "receiptUrl": {
-                  "codecId": "sql/varchar@1",
-                  "dataType": "mysql/varchar",
-                  "nullable": true,
-                  "typeParams": {
-                    "length": 191
-                  }
+                  "codecId": "mysql/text@1",
+                  "dataType": "mysql/text",
+                  "nullable": true
                 },
                 "rejectionReason": {
                   "codecId": "sql/varchar@1",
@@ -1231,12 +1267,13 @@
                     "values": [
                       "PENDING",
                       "APPROVED",
-                      "REJECTED"
+                      "REJECTED",
+                      "SETTLED"
                     ]
                   },
                   "valueSet": {
                     "entityKind": "valueSet",
-                    "entityName": "ApprovalStatus",
+                    "entityName": "CustodyStatus",
                     "namespaceId": "__unbound__",
                     "plane": "storage"
                   }
@@ -1773,12 +1810,13 @@
                     "values": [
                       "PENDING",
                       "APPROVED",
-                      "REJECTED"
+                      "REJECTED",
+                      "PAID"
                     ]
                   },
                   "valueSet": {
                     "entityKind": "valueSet",
-                    "entityName": "ApprovalStatus",
+                    "entityName": "OvertimeStatus",
                     "namespaceId": "__unbound__",
                     "plane": "storage"
                   }
@@ -1986,6 +2024,15 @@
                 "REJECTED"
               ]
             },
+            "CustodyStatus": {
+              "kind": "valueSet",
+              "values": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "SETTLED"
+              ]
+            },
             "CustodyType": {
               "kind": "valueSet",
               "values": [
@@ -2003,6 +2050,15 @@
                 "EMERGENCY"
               ]
             },
+            "OvertimeStatus": {
+              "kind": "valueSet",
+              "values": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "PAID"
+              ]
+            },
             "Role": {
               "kind": "valueSet",
               "values": [
@@ -2017,7 +2073,7 @@
         "id": "__unbound__"
       }
     },
-    "storageHash": "6ecde77488010a2c5291b5836074abf42eb7dacc135a065f0de463a3602b3308"
+    "storageHash": "45e7f4151118c59e516c7ad01e43409f7c32d6ff5bb02f646b2e5d9c3db6b815"
   },
   "execution": {
     "executionHash": "b0a84a3f1029ea51ac45577bd2b4def0118aa3467857e9952eb415fe7b1ed84e",

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { CalendarDays, Clock3, Users, Wallet } from "lucide-react";
 import {
     ActiveTab,
     CustodyItem,
@@ -15,6 +16,7 @@ interface OverviewTabProps {
     custodyList?: CustodyItem[];
     overtimeList?: OvertimeItem[];
     leavesList?: LeaveItem[];
+    personal?: boolean;
     activeEmployees?: number;
     pendingCustody?: number;
     pendingOvertime?: number;
@@ -50,6 +52,7 @@ export default function OverviewTab({
     custodyList = [],
     overtimeList = [],
     leavesList = [],
+    personal = false,
     activeEmployees,
     pendingCustody,
     pendingOvertime,
@@ -204,23 +207,21 @@ export default function OverviewTab({
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {/* 1. Active Employees */}
             <div
-                onClick={() => onSelectTab?.("employees")}
-                className={`flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm ${onSelectTab ? "cursor-pointer transition-all hover:border-teal-200 hover:shadow-md" : ""
-                    }`}
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
             >
                 <div>
                     <div className="flex items-start justify-between gap-3">
                         <div>
-                            <p className="text-sm font-medium text-slate-500">
-                                Active employees
-                            </p>
+                            <button type="button" onClick={() => onSelectTab?.("employees")} className="text-left text-sm font-semibold text-teal-800 underline-offset-4 hover:underline">
+                                {personal ? "My employee profile" : "Active employees"}
+                            </button>
                             <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                                 {activeEmployeesCount}
                             </p>
-                            <p className="mt-1 text-xs text-slate-400">Current workforce</p>
+                            <p className="mt-1 text-xs text-slate-400">{personal ? "Personal records" : "In your workspace"}</p>
                         </div>
                         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-sm font-bold text-emerald-700">
-                            EMP
+                            <Users size={19} aria-hidden="true" />
                         </div>
                     </div>
 
@@ -239,7 +240,7 @@ export default function OverviewTab({
                                             {emp.fullName}
                                         </span>
                                         <span className="shrink-0 text-[11px] text-slate-500">
-                                            {emp.department || emp.role || "Active"}
+                                            {emp.department || "Active"}
                                         </span>
                                     </li>
                                 ))}
@@ -253,23 +254,21 @@ export default function OverviewTab({
 
             {/* 2. Custody Approvals */}
             <div
-                onClick={() => onSelectTab?.("custody")}
-                className={`flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm ${onSelectTab ? "cursor-pointer transition-all hover:border-teal-200 hover:shadow-md" : ""
-                    }`}
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
             >
                 <div>
                     <div className="flex items-start justify-between gap-3">
                         <div>
-                            <p className="text-sm font-medium text-slate-500">
-                                Custody approvals
-                            </p>
+                            <button type="button" onClick={() => onSelectTab?.("custody")} className="text-left text-sm font-semibold text-teal-800 underline-offset-4 hover:underline">
+                                Pending custody
+                            </button>
                             <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                                 {pendingCustodyCount}
                             </p>
-                            <p className="mt-1 text-xs text-slate-400">Awaiting your review</p>
+                            <p className="mt-1 text-xs text-slate-400">Awaiting a decision</p>
                         </div>
                         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-sm font-bold text-amber-700">
-                            SAR
+                            <Wallet size={19} aria-hidden="true" />
                         </div>
                     </div>
 
@@ -303,23 +302,21 @@ export default function OverviewTab({
 
             {/* 3. Overtime Approvals */}
             <div
-                onClick={() => onSelectTab?.("overtime")}
-                className={`flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm ${onSelectTab ? "cursor-pointer transition-all hover:border-teal-200 hover:shadow-md" : ""
-                    }`}
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
             >
                 <div>
                     <div className="flex items-start justify-between gap-3">
                         <div>
-                            <p className="text-sm font-medium text-slate-500">
-                                Overtime approvals
-                            </p>
+                            <button type="button" onClick={() => onSelectTab?.("overtime")} className="text-left text-sm font-semibold text-teal-800 underline-offset-4 hover:underline">
+                                Pending overtime
+                            </button>
                             <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                                 {pendingOvertimeCount}
                             </p>
-                            <p className="mt-1 text-xs text-slate-400">Awaiting your review</p>
+                            <p className="mt-1 text-xs text-slate-400">Awaiting a decision</p>
                         </div>
                         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-sm font-bold text-blue-700">
-                            OT
+                            <Clock3 size={19} aria-hidden="true" />
                         </div>
                     </div>
 
@@ -352,23 +349,21 @@ export default function OverviewTab({
 
             {/* 4. Leave Requests */}
             <div
-                onClick={() => onSelectTab?.("leaves")}
-                className={`flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm ${onSelectTab ? "cursor-pointer transition-all hover:border-teal-200 hover:shadow-md" : ""
-                    }`}
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
             >
                 <div>
                     <div className="flex items-start justify-between gap-3">
                         <div>
-                            <p className="text-sm font-medium text-slate-500">
-                                Leave requests
-                            </p>
+                            <button type="button" onClick={() => onSelectTab?.("leaves")} className="text-left text-sm font-semibold text-teal-800 underline-offset-4 hover:underline">
+                                Pending leave
+                            </button>
                             <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                                 {pendingLeavesCount}
                             </p>
-                            <p className="mt-1 text-xs text-slate-400">Awaiting your review</p>
+                            <p className="mt-1 text-xs text-slate-400">Awaiting a decision</p>
                         </div>
                         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-purple-50 text-sm font-bold text-purple-700">
-                            LV
+                            <CalendarDays size={19} aria-hidden="true" />
                         </div>
                     </div>
 

@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "contract:emit": "prisma contract emit"
+    "contract:emit": "prisma contract emit",
+    "access": "node scripts/access.mjs",
+    "test:access": "node --test scripts/test-access.mjs"
   },
   "dependencies": {
     "@paralleldrive/cuid2": "^3.3.0",

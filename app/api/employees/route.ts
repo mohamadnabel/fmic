@@ -1,33 +1,24 @@
+import { employeeScope, requireRole } from "@/src/lib/auth";
+import { leaders } from "@/src/lib/access-policy";
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
 
-const ALLOWED_ROLES = ["EMPLOYEE", "MANAGER", "ACCOUNTANT", "ADMIN"] as const;
-type EmployeeRole = (typeof ALLOWED_ROLES)[number];
-
-function normalizeRole(raw: unknown): EmployeeRole {
-  const upper = String(raw || "EMPLOYEE").trim().toUpperCase();
-  return (ALLOWED_ROLES as readonly string[]).includes(upper)
-    ? (upper as EmployeeRole)
-    : "EMPLOYEE";
-}
-
-function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${derived}`;
-}
-
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const employees = await db.orm.Employee.all();
+    const auth = await requireRole(req);
+    if (!auth.user) return auth.errorResponse;
+    const scope = employeeScope(auth.user);
+    const employees = await (scope ? db.orm.Employee.where(m => m.id.in(scope)).all() : db.orm.Employee.all());
     const sorted = [...employees].sort((a: any, b: any) =>
       String(a.employeeCode || "").localeCompare(String(b.employeeCode || ""))
     );
 
     const safeEmployees = sorted.map((emp: any) => {
       const { passwordHash: _passwordHash, ...rest } = emp;
-      return rest;
+      if (auth.user?.role !== "SUPERVISOR" || emp.id === auth.user.id) return rest;
+      const { id, employeeCode, fullName, department, jobTitle, isActive } = rest;
+      return { id, employeeCode, fullName, department, jobTitle, isActive };
     });
 
     return NextResponse.json({ employees: safeEmployees });
@@ -42,12 +33,13 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const auth = await requireRole(req, leaders);
+    if (!auth.user) return auth.errorResponse;
     const body = await req.json();
 
     const employeeCode = String(body.employeeCode || "").trim();
     const fullName = String(body.fullName || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
-    const role: EmployeeRole = normalizeRole(body.role);
     const nationality = String(body.nationality || "Saudi").trim();
     const iqamaOrNationalId = String(body.iqamaOrNationalId || "").trim();
     const jobTitle = String(body.jobTitle || "").trim();
@@ -73,11 +65,6 @@ export async function POST(req: Request) {
       );
     }
 
-    const rawPassword =
-      typeof body.password === "string" && body.password.trim().length > 0
-        ? body.password.trim()
-        : crypto.randomBytes(12).toString("hex");
-
     const id =
       typeof body.id === "string" && body.id.trim().length > 0
         ? body.id.trim()
@@ -92,8 +79,7 @@ export async function POST(req: Request) {
       employeeCode,
       fullName,
       email,
-      passwordHash: hashPassword(rawPassword),
-      role,
+      passwordHash: "",
       nationality,
       iqamaOrNationalId,
       idExpiryDate,

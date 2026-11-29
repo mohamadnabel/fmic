@@ -1,9 +1,7 @@
-// app/api/auth/logout/route.ts
-import { NextResponse } from "next/server";
-import { clearSessionCookie } from "../../../../src/lib/auth";
+import { endSession, problem, sameOrigin, sessionResponse } from "@/src/lib/auth";
 
-export async function POST() {
-  const res = NextResponse.json({ ok: true });
-  clearSessionCookie(res);
-  return res;
+export async function POST(req: Request) {
+  if (!sameOrigin(req)) return problem("Request origin rejected", 403);
+  await endSession(req);
+  return sessionResponse({ ok: true });
 }

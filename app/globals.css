@@ -1,26 +1,159 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: light;
+  --navy: #10253d;
+  --ink: #162e46;
+  --muted: #52677a;
+  --line: #dbe5eb;
+  --teal: #087b72;
+  --canvas: #f2f6f8;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+
+button:not(:disabled) { cursor: pointer; }
+:where(a, button, input, select, textarea):focus-visible { outline: 2px solid #088477; outline-offset: 3px; }
+button:disabled { opacity: .55; }
+
+.fmic-primary, .fmic-secondary, .fmic-icon-button, .fmic-avatar {
+  min-height: 42px;
+  border-radius: 9px;
+  font-size: .875rem;
+  font-weight: 650;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .5rem;
+  padding: .6rem .95rem;
+  transition: background-color .16s, border-color .16s;
+}
+.fmic-primary { background: #076d64; color: white; }
+.fmic-primary:hover:not(:disabled) { background: #04584f; }
+.fmic-secondary, .fmic-icon-button { border: 1px solid var(--line); background: white; color: var(--ink); }
+.fmic-secondary:hover, .fmic-icon-button:hover:not(:disabled) { background: #eef6f7; }
+.fmic-icon-button, .fmic-avatar { width: 42px; padding: 0; flex-shrink: 0; }
+.fmic-avatar { border-radius: 50%; color: #0b625a; background: #d8eeea; }
+.fmic-muted { color: var(--muted); font-size: .875rem; line-height: 1.5; }
+
+.fmic-login { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.fmic-login-brand {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3rem;
+  min-width: 0;
+  padding: clamp(1.75rem, 5vw, 5.5rem);
+  background: radial-gradient(ellipse at 100% 90%, #145c65 0%, transparent 50%), var(--navy);
+  color: white;
+}
+.fmic-login-brand::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(135deg, transparent 0 45px, #fff1 46px, transparent 47px 70px);
+  mask-image: linear-gradient(to top left, #000 0%, transparent 55%);
+}
+.fmic-brand { display: flex; align-items: center; gap: .7rem; font-weight: 750; letter-spacing: .05em; min-height: 42px; }
+.fmic-brand span { display: grid; place-items: center; background: #148479; border-radius: 10px; width: 40px; height: 40px; flex: 0 0 40px; color: white; }
+.fmic-brand small { font-weight: 500; font-size: .875rem; color: #b7ceda; letter-spacing: 0; }
+.fmic-login-brand h1 { font-size: clamp(2.5rem, 5.5vw, 5.7rem); letter-spacing: -.065em; line-height: .99; font-weight: 720; }
+.fmic-login-brand p { color: #d5e9ed; max-width: 25rem; margin-top: 1.2rem; }
+.fmic-brand-footer { display: flex; align-items: center; gap: .55rem; font-size: .875rem; }
+.fmic-login-panel { display: grid; place-items: center; background: #fcfdfd; padding: clamp(1.5rem, 6vw, 5rem); }
+.fmic-login-content { width: min(100%, 28rem); }
+.fmic-login-icon, .fmic-profile-avatar { border-radius: 12px; color: #076d64; background: #dff2ef; width: 50px; height: 50px; display: grid; place-items: center; }
+.fmic-login-content h2 { font-weight: 750; letter-spacing: -.038em; font-size: clamp(1.7rem, 4vw, 2.2rem); margin: 1rem 0 .4rem; }
+.fmic-form { display: grid; gap: 1rem; margin-top: 1.45rem; }
+.fmic-form label { font-size: .875rem; font-weight: 650; display: block; }
+.fmic-form input:not([type=checkbox]), .fmic-form select, .fmic-input, .fmic-filter select {
+  display: block;
+  background: white;
+  border: 1px solid #c9d6df;
+  border-radius: 9px;
+  padding: .65rem .8rem;
+  min-height: 42px;
+  min-width: 0;
+  color: var(--ink);
+}
+.fmic-form input:not([type=checkbox]), .fmic-form select { width: 100%; margin-top: .4rem; }
+.fmic-password { position: relative; }
+.fmic-password input { padding-right: 3.2rem !important; }
+.fmic-password button { position: absolute; right: 3px; top: 0; bottom: 0; width: 42px; display: grid; place-items: center; color: var(--muted); }
+.fmic-error, .fmic-notice { border-radius: 9px; padding: .7rem .85rem; font-size: .875rem; }
+.fmic-error { color: #8e2333; background: #fdecf0; }
+.fmic-notice { margin-top: .9rem; background: #e7f3f0; color: #145851; }
+.fmic-form .fmic-check { display: flex; align-items: center; gap: .65rem; }
+.fmic-check input { width: 1rem; height: 1rem; accent-color: var(--teal); }
+.fmic-assignment { border: 1px solid var(--line); padding: .75rem 1rem 1rem; border-radius: 10px; }
+.fmic-assignment legend { padding: 0 .35rem; font-weight: 650; }
+
+.fmic-workspace { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); min-height: 100svh; }
+.fmic-collapsed { grid-template-columns: 4.6rem minmax(0, 1fr); }
+.fmic-sidebar, .fmic-mobile-dialog { color: white; background: var(--navy); }
+.fmic-sidebar { position: sticky; top: 0; height: 100svh; overflow-y: auto; display: flex; flex-direction: column; gap: 2rem; padding: 1.1rem .95rem; }
+.fmic-sidebar .fmic-brand { padding: 0 .15rem; }
+.fmic-nav-item { display: flex; width: 100%; align-items: center; gap: .75rem; min-height: 45px; margin-bottom: .22rem; padding: .55rem .65rem; color: #c7d9e4; font-size: .875rem; text-align: left; border-radius: 9px; white-space: nowrap; }
+.fmic-nav-item svg { flex-shrink: 0; }
+.fmic-nav-item:hover { background: #203c53; color: white; }
+.fmic-nav-item[aria-current] { color: white; background: #1b4f55; box-shadow: inset 3px 0 #50d6c1; font-weight: 700; }
+.fmic-topbar { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: .7rem; background: #ffffffef; border-bottom: 1px solid var(--line); padding: .95rem clamp(1rem, 3vw, 2.5rem); backdrop-filter: blur(10px); }
+.fmic-topbar h1 { font-size: clamp(1.1rem, 2.3vw, 1.55rem); line-height: 1.25; letter-spacing: -.035em; font-weight: 740; }
+.fmic-content { max-width: 100rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2.5rem); }
+.fmic-welcome { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.2rem; border-radius: 16px; color: white; padding: clamp(1.4rem, 3vw, 2.5rem); background: linear-gradient(113deg, #132a44, #155e63); }
+.fmic-welcome h2 { font-size: clamp(1.9rem, 4.2vw, 3.25rem); line-height: 1.1; letter-spacing: -.05em; font-weight: 730; margin: .4rem 0 .55rem; }
+.fmic-welcome p { color: #d5e8ed; }
+.fmic-welcome .fmic-primary { background: #d9f5ef; color: #074d46; }
+.fmic-welcome .fmic-primary:hover { background: white; }
+.fmic-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; background: white; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: .875rem; }
+.fmic-search { display: flex; align-items: center; position: relative; flex: 1 1 16rem; max-width: 30rem; }
+.fmic-search svg { position: absolute; left: .7rem; pointer-events: none; }
+.fmic-search input { width: 100%; min-height: 42px; border: 1px solid #c9d6df; border-radius: 9px; padding: .6rem .7rem .6rem 2.2rem; color: var(--ink); }
+.fmic-content table { border-spacing: 0; }
+.fmic-content thead th { background: #f0f5f8; color: #435c71; font-weight: 675; letter-spacing: .025em; font-size: .8rem; }
+.fmic-content th, .fmic-content td { padding: .75rem; text-align: start; }
+.fmic-content tbody tr { border-bottom: 1px solid #e5edf3; }
+.fmic-content tbody tr:hover { background: #f3f9f8; }
+.fmic-content .text-slate-400 { color: #51677c; }
+.fmic-toast { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border-radius: 10px; font-size: .9rem; padding: .5rem .8rem; margin-bottom: 1rem; }
+.fmic-toast-success { background: #dff3eb; color: #155d4a; }
+.fmic-toast-error { background: #fce8ec; color: #852a3a; }
+.fmic-skeleton { border-radius: 14px; background: linear-gradient(90deg, #e4ecf1 25%, #f9fbfc 50%, #e4ecf1 75%); background-size: 200%; animation: fmic-shimmer 1.8s infinite linear; }
+@keyframes fmic-shimmer { to { background-position: -200% 0; } }
+.fmic-enter { animation: fmic-enter .22s ease-out both; }
+@keyframes fmic-enter { from { opacity: 0; transform: translateY(4px); } }
+.fmic-dialog { width: min(36rem, calc(100% - 2rem)); max-height: 90svh; margin: auto; border-radius: 16px; background: white; overflow: auto; color: var(--ink); }
+.fmic-dialog::backdrop, .fmic-mobile-dialog::backdrop { background: #0d2339a0; }
+.fmic-profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; padding: 1.25rem; background: #eaf4f4; }
+.fmic-profile-head h2 { font-size: 1.25rem; font-weight: 750; }
+.fmic-profile-avatar { font-weight: 750; }
+.fmic-profile-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; padding: 1.25rem; }
+.fmic-profile-fields dt { color: var(--muted); font-size: .85rem; }
+.fmic-profile-fields dd { overflow-wrap: anywhere; font-weight: 600; }
+.fmic-mobile-toggle { display: none; }
+.fmic-mobile-dialog { height: 100svh; max-height: none; width: min(19rem, 87vw); max-width: none; margin: 0; padding: 1rem; }
+.fmic-skip { position: fixed; top: .5rem; left: .5rem; background: white; color: var(--ink); padding: .65rem; z-index: 30; transform: translateY(-150%); }
+.fmic-skip:focus { transform: none; }
+
+@media (max-width: 900px) {
+  .fmic-workspace { grid-template-columns: minmax(0, 1fr); }
+  .fmic-sidebar { display: none; }
+  .fmic-mobile-toggle { display: inline-flex; }
+}
+@media (max-width: 640px) {
+  .fmic-login { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .fmic-login-brand { padding: 1.35rem 1.5rem 1.8rem; gap: 1.35rem; }
+  .fmic-login-brand h1 { line-height: 1.05; }
+  .fmic-brand-footer { display: none; }
+  .fmic-topbar .fmic-muted { font-size: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

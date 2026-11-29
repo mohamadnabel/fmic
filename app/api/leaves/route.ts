@@ -1,3 +1,5 @@
+import { employeeScope, problem, requireRole } from "@/src/lib/auth";
+import { leaders } from "@/src/lib/access-policy";
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
@@ -21,13 +23,16 @@ function calculateLeaveDays(startDate: Date, endDate: Date): number {
 
 export async function GET(req: Request) {
   try {
+    const auth = await requireRole(req);
+    if (!auth.user) return auth.errorResponse;
+    const scope = employeeScope(auth.user);
     const { searchParams } = new URL(req.url);
     const employeeIdFilter = searchParams.get("employeeId")?.trim();
     const statusFilter = searchParams.get("status")?.trim();
 
     const [rawLeaves, employees] = await Promise.all([
-      db.orm.LeaveRequest.all(),
-      db.orm.Employee.all(),
+      (scope ? db.orm.LeaveRequest.where(m => m.employeeId.in(scope)).all() : db.orm.LeaveRequest.all()),
+      (scope ? db.orm.Employee.where(m => m.id.in(scope)).all() : db.orm.Employee.all()),
     ]);
 
     const employeeMap = new Map(
@@ -70,9 +75,14 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
+    const auth = await requireRole(req, [...leaders, "TECHNICIAN"]);
+    if (!auth.user) return auth.errorResponse;
     const body = await req.json();
 
     const employeeId = String(body.employeeId || "").trim();
+    if (auth.user.role === "TECHNICIAN" && employeeId !== auth.user.id) {
+      return problem("You can only submit your own leave requests", 403);
+    }
     const rawType = String(body.type || "ANNUAL").trim().toUpperCase();
     const reason = String(body.reason || "").trim();
 
@@ -106,12 +116,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const totalDays =
-      body.totalDays !== undefined && body.totalDays !== null
-        ? Number(body.totalDays)
-        : body.days !== undefined && body.days !== null
-        ? Number(body.days)
-        : calculateLeaveDays(startDate, endDate);
+    const totalDays = calculateLeaveDays(startDate, endDate);
 
     const id =
       typeof body.id === "string" && body.id.trim().length > 0

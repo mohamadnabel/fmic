@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FMIC Workforce
 
-## Getting Started
+FMIC Workforce is a Next.js and MySQL application for employee records, custody and expenses, overtime, and leave. Sign-in uses the existing employee code shown as **Employee ID**. Authentication accounts are linked to employee records and managed from **Accounts**.
 
-First, run the development server:
+## Access
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+| Role | Read access | Actions |
+| --- | --- | --- |
+| ADMIN, CEO | All modules and accounts | Full module and account management |
+| ACCOUNTING | All workforce modules | Add invoices to existing custody deposits |
+| SUPERVISOR | Own records and explicitly assigned employees | Submit overtime for active assigned employees |
+| TECHNICIAN | Own records | Submit personal leave requests |
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Supervisor assignments are managed in **Accounts**. Other employees’ identity and compensation fields are omitted from the supervisor’s employee directory, and their overtime pay is omitted. On password reset, an administrator assigns a temporary password and shares it privately with the verified employee. The employee must replace it at the next sign-in. The **My account** page supports ordinary password changes. Password changes, administrative account edits, and employee deactivation invalidate existing sessions.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Production rollout
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Railway deploys from GitHub. Apply the following steps on a trusted operator machine or in an authenticated Railway environment before advancing the production branch.
 
-## Learn More
+1. Confirm that you have a current database backup. Use Railway’s secret management to supply the existing MySQL `DATABASE_URL`. Set `APP_ORIGIN` to the exact public HTTPS origin, without a trailing slash, if it differs from the origin received by Next.js. If you configure `AUTH_CLIENT_IP_HEADER`, use only a header the trusted proxy overwrites and cannot be supplied by clients. Without it, the app applies a shared request limit alongside employee-level throttling.
+2. Install dependencies with `npm ci` and run `npm run access -- migrate` against the existing database. This repeatable migration adds access tables and expands the existing custody receipt and status fields. It stops on unexpected legacy column definitions. It preserves employee credentials and business records. Legacy passwords and role fields confer no access in the new system.
+3. Choose an active employee to receive the initial ADMIN account. From Bash, run the following and enter a unique temporary password from a password manager. The command sends the password through standard input.
 
-To learn more about Next.js, take a look at the following resources:
+   ```bash
+   read -r -s -p 'Temporary administrator password: ' fmic_admin_password
+   printf '\n'
+   printf '%s\n' "$fmic_admin_password" | npm run access -- bootstrap '<existing employee ID>'
+   unset fmic_admin_password
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   Bootstrap can create only the first account. The password must contain at least 14 characters and fit within 72 UTF-8 bytes.
+4. Deploy the validated revision. Sign in over HTTPS as the initial administrator, replace the temporary password, and sign in again. Provision the remaining accounts and supervisors’ assignments from **Accounts**.
+5. Schedule `npm run access -- prune` regularly to clear expired session and rate-limit rows. Sessions expire after eight hours even when pruning has not run.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+If the only administrator is locked out, an authorized database operator can verify the employee’s identity and run the same password-input command with `recover-admin` in place of `bootstrap`. This resets an existing, enabled ADMIN or CEO account and revokes its sessions.
 
-## Deploy on Vercel
+The access migration uses MySQL DDL, which commits each operation independently. If a migration is interrupted, correct the reported issue and rerun it. Keep the added tables and expanded columns during an application rollback so the new access records and business states remain available.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Development and validation
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Use Node.js 22 or newer and the same MySQL version as production. For a new disposable database, point `DATABASE_URL` to it and use `npx prisma db init` to create the base application tables, then `npm run access -- migrate`. Start the development server with `npm run dev`.
+
+Run `npm run build` for a production build. The HTTP integration suite requires an empty local MySQL database named `fmic_test` with the base tables and a local server configured to use it. Set `TEST_ORIGIN` to that server’s origin and match `APP_ORIGIN` if set. Run `npm run test:access`. The suite creates temporary employees and passwords, migrates and bootstraps the test database, tests permissions and isolation through the API, and removes its test records.

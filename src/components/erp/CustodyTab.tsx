@@ -19,6 +19,8 @@ import {
 interface CustodyTabProps {
     custodyList: CustodyItem[];
     employees: EmployeeItem[];
+    canManage: boolean;
+    canInvoice: boolean;
     showForm: boolean;
     setShowForm: React.Dispatch<React.SetStateAction<boolean>>;
     onPostForm: (
@@ -31,9 +33,18 @@ interface CustodyTabProps {
     onNotify: (type: "success" | "error", message: string) => void;
 }
 
+function ReceiptLink({ src }: { src: string }) {
+    const image = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/i.exec(src);
+    if (image) return <a className="font-medium text-teal-700 underline" href={src} download={`invoice.${image[1]}`}>Download invoice image</a>;
+    if (/^https:\/\//i.test(src)) return <a href={src} target="_blank" rel="noreferrer" className="font-medium text-teal-700 underline">Open invoice image</a>;
+    return null;
+}
+
 export default function CustodyTab({
     custodyList,
     employees,
+    canManage,
+    canInvoice,
     showForm,
     setShowForm,
     onPostForm,
@@ -128,7 +139,14 @@ export default function CustodyTab({
 
     function handleInvoiceImageSelect(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
+        setInvoiceImage("");
+        setInvoiceFileName("");
         if (!file) return;
+        if (file.size > 10 * 1024 * 1024) {
+            onNotify("error", "Select an image up to 10 MB.");
+            e.target.value = "";
+            return;
+        }
         if (!file.type.startsWith("image/")) {
             onNotify("error", "Please select a valid image file for the invoice.");
             return;
@@ -154,12 +172,22 @@ export default function CustodyTab({
                 canvas.height = height;
                 const ctx = canvas.getContext("2d");
                 if (!ctx) {
-                    setInvoiceImage(String(reader.result || ""));
-                    setInvoiceFileName(file.name);
+                    onNotify("error", "Could not prepare the invoice image.");
                     return;
                 }
-                ctx.drawImage(img, 0, 0, width, height);
-                setInvoiceImage(canvas.toDataURL("image/jpeg", 0.75));
+                let compressed = "";
+                for (const quality of [0.8, 0.65, 0.5, 0.35, 0.2]) {
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    compressed = canvas.toDataURL("image/jpeg", quality);
+                    if (compressed.length <= 60_000) break;
+                    canvas.width = Math.max(1, Math.round(canvas.width * 0.85));
+                    canvas.height = Math.max(1, Math.round(canvas.height * 0.85));
+                }
+                if (compressed.length > 60_000) {
+                    onNotify("error", "The invoice image could not be compressed. Try a smaller image.");
+                    return;
+                }
+                setInvoiceImage(compressed);
                 setInvoiceFileName(file.name);
             };
             img.onerror = () =>
@@ -173,7 +201,7 @@ export default function CustodyTab({
     function renderRowActions(x: CustodyItem, isDeposit: boolean) {
         return (
             <div className="flex flex-wrap items-center justify-end gap-2">
-                {isDeposit && (
+                {canInvoice && isDeposit && (
                     <button
                         type="button"
                         onClick={() => openInvoiceModal(x)}
@@ -182,7 +210,7 @@ export default function CustodyTab({
                         + Add invoice
                     </button>
                 )}
-                {x.status === "PENDING" ? (
+                {canManage && x.status === "PENDING" ? (
                     <TableActions
                         approve={() =>
                             onPatchStatus(
@@ -199,7 +227,7 @@ export default function CustodyTab({
                             )
                         }
                     />
-                ) : x.status === "APPROVED" ? (
+                ) : canManage && x.status === "APPROVED" ? (
                     <TableActions
                         settle={() =>
                             onPatchStatus(
@@ -406,7 +434,7 @@ export default function CustodyTab({
                         title="Custody ledger"
                         subtitle={`${custodyList.length} transactions`}
                         action={
-                            <button
+                            canManage && <button
                                 type="button"
                                 onClick={() => setShowForm((prev) => !prev)}
                                 className={`${primaryBtnClass} shrink-0 text-xs sm:text-sm`}
@@ -452,16 +480,7 @@ export default function CustodyTab({
                                             {x.invoiceDate && (
                                                 <span>· {dateLabel(x.invoiceDate)}</span>
                                             )}
-                                            {imgSrc && (
-                                                <a
-                                                    href={imgSrc}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="font-medium text-teal-700 underline"
-                                                >
-                                                    Invoice image
-                                                </a>
-                                            )}
+                                            {imgSrc && <ReceiptLink src={imgSrc} />}
                                         </div>
 
                                         <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200/70 bg-white p-2.5 text-center">
@@ -557,16 +576,7 @@ export default function CustodyTab({
                                                         {x.invoiceDate && (
                                                             <span>· {dateLabel(x.invoiceDate)}</span>
                                                         )}
-                                                        {imgSrc && (
-                                                            <a
-                                                                href={imgSrc}
-                                                                target="_blank"
-                                                                rel="noreferrer"
-                                                                className="font-medium text-teal-700 underline"
-                                                            >
-                                                                Invoice image
-                                                            </a>
-                                                        )}
+                                                        {imgSrc && <ReceiptLink src={imgSrc} />}
                                                     </div>
                                                 </td>
                                                 <td className="py-3.5 text-slate-600">

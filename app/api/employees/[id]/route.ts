@@ -1,14 +1,29 @@
+import type { RowDataPacket } from "mysql2/promise";
+import { accessDb, problem, requireRole } from "@/src/lib/auth";
+import { leaders } from "@/src/lib/access-policy";
 import { NextResponse } from "next/server";
 import { db } from "../../../../src/prisma/db";
 
-const ALLOWED_ROLES = ["EMPLOYEE", "MANAGER", "ACCOUNTANT", "ADMIN"] as const;
-type EmployeeRole = (typeof ALLOWED_ROLES)[number];
-
-function normalizeRole(raw: unknown): EmployeeRole {
-  const upper = String(raw || "EMPLOYEE").trim().toUpperCase();
-  return (ALLOWED_ROLES as readonly string[]).includes(upper)
-    ? (upper as EmployeeRole)
-    : "EMPLOYEE";
+async function guardEmployeeRemoval(id: string, remove: (db: Awaited<ReturnType<ReturnType<typeof accessDb>["getConnection"]>>) => Promise<NextResponse>) {
+  const connection = await accessDb().getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.query("SELECT id FROM AuthSetup WHERE id = 1 FOR UPDATE");
+    const [[account]] = await connection.execute<RowDataPacket[]>(
+      "SELECT role, enabled FROM AuthAccount WHERE employeeId = ? FOR UPDATE", [id]);
+    if (account?.enabled && leaders.includes(account.role)) {
+      return problem("Disable or change this administrator’s account before removing employee access.", 409);
+    }
+    const response = await remove(connection);
+    await connection.commit();
+    return response;
+  } finally {
+    try {
+      await connection.rollback();
+    } finally {
+      connection.release();
+    }
+  }
 }
 
 export async function PATCH(
@@ -16,10 +31,12 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireRole(req, leaders);
+    if (!auth.user) return auth.errorResponse;
     const { id } = await context.params;
     const body = await req.json();
 
-    const updateData: Record<string, unknown> = {
+    const updateData: Record<string, string | boolean | Date> = {
       updatedAt: new Date(),
     };
 
@@ -28,9 +45,6 @@ export async function PATCH(
     }
     if (body.email !== undefined) {
       updateData.email = String(body.email).trim().toLowerCase();
-    }
-    if (body.role !== undefined) {
-      updateData.role = normalizeRole(body.role);
     }
     if (body.nationality !== undefined) {
       updateData.nationality = String(body.nationality).trim();
@@ -72,11 +86,22 @@ export async function PATCH(
       updateData.isActive = st !== "INACTIVE" && st !== "DISABLED";
     }
 
-    const updated = await db.orm.Employee
-      .where((model: any) => model.id.eq(id))
-      .update(updateData as any);
+    if (updateData.isActive === false) {
+      return await guardEmployeeRemoval(id, async connection => {
+        // Only column names from the fixed field list above are used here.
+        const entries = Object.entries(updateData);
+        await connection.execute(
+          `UPDATE Employee SET ${entries.map(([column]) => `\`${column}\` = ?`).join(", ")} WHERE id = ?`,
+          [...entries.map(([, value]) => value), id],
+        );
+        await connection.execute("UPDATE AuthAccount SET version = version + 1 WHERE employeeId = ?", [id]);
+        await connection.execute("DELETE FROM AuthSession WHERE employeeId = ?", [id]);
+        return NextResponse.json({ ok: true });
+      });
+    }
 
-    return NextResponse.json({ employee: updated });
+    await db.orm.Employee.where(model => model.id.eq(id)).update(updateData);
+    return NextResponse.json({ ok: true });
   } catch (error) {
     const err = error as any;
     const sqlMsg = String(
@@ -122,17 +147,18 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireRole(req, leaders);
+    if (!auth.user) return auth.errorResponse;
     const { id } = await context.params;
 
-    const deleted = await db.orm.Employee
-      .where((model: any) => model.id.eq(id))
-      .delete();
-
-    return NextResponse.json({ deleted });
+    return await guardEmployeeRemoval(id, async connection => {
+      const [deleted] = await connection.execute("DELETE FROM Employee WHERE id = ?", [id]);
+      return NextResponse.json({ deleted });
+    });
   } catch (error) {
     const err = error as any;
     const sqlMsg = String(

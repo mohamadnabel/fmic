@@ -19,6 +19,20 @@ enum ApprovalStatus {
   REJECTED
 }
 
+enum CustodyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SETTLED
+}
+
+enum OvertimeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAID
+}
+
 enum LeaveType {
   ANNUAL
   SICK
@@ -67,9 +81,9 @@ model CustodyTransaction {
   supplierName    String?
   supplierTin     String?
   description     String
-  receiptUrl      String?
+  receiptUrl      String(storage: text)?
 
-  status          ApprovalStatus @default(PENDING)
+  status          CustodyStatus @default(PENDING)
   reviewedBy      String?
   rejectionReason String?
 
@@ -86,7 +100,7 @@ model OvertimeLog {
   hours         Decimal(precision: 4, scale: 2)
   calculatedPay Decimal(precision: 10, scale: 2)
   reason        String
-  status        ApprovalStatus @default(PENDING)
+  status        OvertimeStatus @default(PENDING)
   approvedBy    String?
 
   createdAt     DateTime       @default(now())

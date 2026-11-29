@@ -1,176 +1,185 @@
-import crypto from "crypto";
+import { createHash, randomBytes } from "node:crypto";
+import bcrypt from "bcryptjs";
+import mysql, { type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
 import { NextResponse } from "next/server";
-import { db } from "../prisma/db";
+import { permissions, type AppRole, type SessionUser } from "./access-policy";
 
-export type AppRole = "ADMIN" | "MANAGER" | "ACCOUNTANT" | "EMPLOYEE";
-
-export interface SessionUser {
+type Account = RowDataPacket & {
   id: string;
-  email: string;
+  employeeCode: string;
   fullName: string;
+  department: string;
   role: AppRole;
-  department?: string;
+  passwordHash: string;
+  mustChangePassword: number;
+  version: number;
+};
+
+const secure = process.env.NODE_ENV === "production";
+const cookieName = secure ? "__Host-fmic_session" : "fmic_session";
+const sessionAge = 8 * 60 * 60;
+let pool: ReturnType<typeof mysql.createPool> | undefined;
+
+export function accessDb() {
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
+  return pool ??= mysql.createPool({ uri: process.env.DATABASE_URL, connectionLimit: 5 });
 }
 
-const COOKIE_NAME = "erp_session";
-const VALID_ROLES: AppRole[] = ["ADMIN", "MANAGER", "ACCOUNTANT", "EMPLOYEE"];
-
-function getSecret(): string {
-  return process.env.SESSION_SECRET || "dev-erp-session-secret-change-in-prod";
+export function problem(error: string, status: number) {
+  return NextResponse.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-export function verifyPassword(rawPassword: string, storedHash: string): boolean {
-  if (!rawPassword || !storedHash) return false;
-
-  // Support `salt:derivedHex` (scrypt)
-  if (storedHash.includes(":")) {
-    const [salt, keyHex] = storedHash.split(":");
-    if (!salt || !keyHex) return false;
-    const derived = crypto.scryptSync(rawPassword, salt, 64);
-    const keyBuf = Buffer.from(keyHex, "hex");
-    if (derived.length !== keyBuf.length) return false;
-    return crypto.timingSafeEqual(derived, keyBuf);
-  }
-
-  // Support legacy/direct SHA-256 hex hash
-  const sha256Hex = crypto
-    .createHash("sha256")
-    .update(rawPassword)
-    .digest("hex");
-  const a = Buffer.from(sha256Hex, "utf8");
-  const b = Buffer.from(storedHash.trim(), "utf8");
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
+export function sameOrigin(req: Request) {
+  const origin = process.env.APP_ORIGIN ?? new URL(req.url).origin;
+  return req.headers.get("origin") === origin && req.headers.get("sec-fetch-site") !== "cross-site";
 }
 
-export function createSessionToken(user: SessionUser): string {
-  const payload = Buffer.from(
-    JSON.stringify({ ...user, exp: Date.now() + 1000 * 60 * 60 * 24 * 7 })
-  ).toString("base64url");
-  const sig = crypto
-    .createHmac("sha256", getSecret())
-    .update(payload)
-    .digest("base64url");
-  return `${payload}.${sig}`;
+export async function jsonBody(req: Request): Promise<Record<string, unknown> | null> {
+  if (!req.headers.get("content-type")?.split(";")[0].match(/^application\/json$/i)) return null;
+  const value: unknown = await req.json().catch(() => null);
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
 }
 
-export function verifySessionToken(token?: string | null): SessionUser | null {
-  if (!token || !token.includes(".")) return null;
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig) return null;
-
-  const expectedSig = crypto
-    .createHmac("sha256", getSecret())
-    .update(payload)
-    .digest("base64url");
-
-  const a = Buffer.from(sig, "utf8");
-  const b = Buffer.from(expectedSig, "utf8");
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    return null;
-  }
-
-  try {
-    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (!parsed || typeof parsed.exp !== "number" || Date.now() > parsed.exp) {
-      return null;
-    }
-    const role = VALID_ROLES.includes(parsed.role) ? parsed.role : "EMPLOYEE";
-    return {
-      id: String(parsed.id),
-      email: String(parsed.email),
-      fullName: String(parsed.fullName),
-      role,
-      department: parsed.department ? String(parsed.department) : undefined,
-    };
-  } catch {
-    return null;
-  }
+export function validPassword(password: unknown): password is string {
+  return typeof password === "string" && Buffer.byteLength(password) <= 72 && [...password].length >= 14;
 }
 
-function parseCookies(cookieHeader: string | null): Record<string, string> {
-  if (!cookieHeader) return {};
-  return cookieHeader.split(";").reduce<Record<string, string>>((acc, part) => {
-    const idx = part.indexOf("=");
-    if (idx === -1) return acc;
-    const key = part.slice(0, idx).trim();
-    const val = part.slice(idx + 1).trim();
-    acc[key] = decodeURIComponent(val);
-    return acc;
-  }, {});
+export function hashPassword(password: string) {
+  return bcrypt.hash(password, 12);
+}
+
+function digest(value: string) {
+  return createHash("sha256").update(value).digest();
+}
+
+function sessionDigest(req: Request) {
+  const token = req.headers.get("cookie")?.split(";").map(x => x.trim())
+    .find(x => x.startsWith(cookieName + "="))?.slice(cookieName.length + 1);
+  return token && /^[\w-]{43}$/.test(token) ? digest(token) : null;
+}
+
+const accountFields = `e.id, e.employeeCode, e.fullName, e.department,
+  a.role, a.mustChangePassword, a.version`;
+
+async function sessionAccount(req: Request) {
+  const token = sessionDigest(req);
+  if (!token) return null;
+  const [[row]] = await accessDb().execute<Account[]>(`
+    SELECT ${accountFields} FROM AuthSession s
+    JOIN AuthAccount a ON a.employeeId = s.employeeId AND a.version = s.version
+    JOIN Employee e ON e.id = a.employeeId
+    WHERE s.digest = ? AND s.expiresAt > UTC_TIMESTAMP() AND a.enabled = TRUE AND e.isActive = TRUE`, [token]);
+  return row ?? null;
 }
 
 export async function getSessionUser(req: Request): Promise<SessionUser | null> {
-  const cookies = parseCookies(req.headers.get("cookie"));
-  const fromCookie = verifySessionToken(cookies[COOKIE_NAME]);
-  if (fromCookie) return fromCookie;
-
-  // Optional dev/testing header fallback if x-actor-id is supplied
-  const actorId = req.headers.get("x-actor-id")?.trim();
-  if (actorId) {
-    const employees = await db.orm.Employee.all();
-    const emp: any = employees.find((e: any) => e.id === actorId);
-    if (emp) {
-      const headerRole = req.headers.get("x-actor-role")?.trim().toUpperCase();
-      const role: AppRole = VALID_ROLES.includes(headerRole as AppRole)
-        ? (headerRole as AppRole)
-        : VALID_ROLES.includes(emp.role)
-        ? emp.role
-        : "EMPLOYEE";
-      return {
-        id: String(emp.id),
-        email: String(emp.email),
-        fullName: String(emp.fullName),
-        role,
-        department: emp.department ? String(emp.department) : undefined,
-      };
-    }
-  }
-
-  return null;
+  const account = await sessionAccount(req);
+  return account ? toSessionUser(account) : null;
 }
 
-export async function requireRole(
-  req: Request,
-  allowedRoles?: AppRole[]
-): Promise<{ user: SessionUser } | { errorResponse: NextResponse }> {
+async function toSessionUser(account: Account): Promise<SessionUser> {
+  const { id, employeeCode, fullName, department, role, mustChangePassword } = account;
+  const [assignments] = role === "SUPERVISOR" && !mustChangePassword
+    ? await accessDb().execute<(RowDataPacket & { employeeId: string })[]>(
+      "SELECT employeeId FROM AuthAssignment WHERE supervisorId = ?", [id])
+    : [[]];
+  return { id, employeeCode, fullName, department, role, mustChangePassword: Boolean(mustChangePassword),
+    assignmentIds: assignments.map(row => row.employeeId) };
+}
+
+export async function requireRole(req: Request, allowed?: readonly AppRole[]) {
+  if (!["GET", "HEAD"].includes(req.method) && !sameOrigin(req)) {
+    return { errorResponse: problem("Request origin rejected", 403) };
+  }
   const user = await getSessionUser(req);
-  if (!user) {
-    return {
-      errorResponse: NextResponse.json(
-        { error: "Authentication required" },
-        { status: 401 }
-      ),
-    };
-  }
-
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return {
-      errorResponse: NextResponse.json(
-        { error: "Forbidden: insufficient role permissions" },
-        { status: 403 }
-      ),
-    };
-  }
-
+  if (!user) return { errorResponse: problem("Authentication required", 401) };
+  if (user.mustChangePassword) return { errorResponse: problem("Change your temporary password first", 403) };
+  if (allowed && !allowed.includes(user.role)) return { errorResponse: problem("Permission denied", 403) };
   return { user };
 }
 
-export function attachSessionCookie(res: NextResponse, user: SessionUser): void {
-  const token = createSessionToken(user);
-  res.cookies.set(COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7,
-  });
+export function employeeScope(user: SessionUser) {
+  if (permissions(user.role).readAll) return null;
+  return [user.id, ...user.assignmentIds];
 }
 
-export function clearSessionCookie(res: NextResponse): void {
-  res.cookies.set(COOKIE_NAME, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
+async function takeLoginAttempt(key: string, limit: number, seconds: number) {
+  const db = await accessDb().getConnection();
+  try {
+    await db.beginTransaction();
+    await db.execute(`INSERT INTO AuthThrottle (digest, attempts, expiresAt)
+      VALUES (?, 1, TIMESTAMPADD(SECOND, ?, UTC_TIMESTAMP()))
+      ON DUPLICATE KEY UPDATE
+        attempts = IF(expiresAt <= UTC_TIMESTAMP(), 1, LEAST(attempts + 1, ?)),
+        expiresAt = IF(expiresAt <= UTC_TIMESTAMP(), TIMESTAMPADD(SECOND, ?, UTC_TIMESTAMP()), expiresAt)`,
+    [digest(key), seconds, limit + 1, seconds]);
+    const [[row]] = await db.execute<(RowDataPacket & { attempts: number })[]>(
+      "SELECT attempts FROM AuthThrottle WHERE digest = ?", [digest(key)]);
+    await db.commit();
+    return row.attempts <= limit;
+  } catch (error) {
+    await db.rollback();
+    throw error;
+  } finally {
+    db.release();
+  }
+}
+
+// A cost-matched hash keeps unknown employees on the same verification path.
+const dummyHash = "$2b$12$VcN.h6oBCFpdEmtYR0Sa5OR6KN4UFsHQFbD6RrYQtSMefwoNuZI6O";
+
+export async function login(req: Request, code: string, password: string) {
+  const [[employee]] = await accessDb().execute<Account[]>(`
+    SELECT ${accountFields}, a.passwordHash FROM Employee e
+    LEFT JOIN AuthAccount a ON a.employeeId = e.id AND a.enabled = TRUE AND e.isActive = TRUE
+    WHERE e.employeeCode = ?`, [code]);
+  // Only canonical employee IDs create persistent per-employee rate-limit rows.
+  const sourceHeader = process.env.AUTH_CLIENT_IP_HEADER;
+  const source = sourceHeader ? req.headers.get(sourceHeader)?.trim() : null;
+  if (!await takeLoginAttempt(source ? `source:${source.slice(0, 128)}` : "shared", source ? 60 : 180, 60) ||
+      (employee && !await takeLoginAttempt(`account:${employee.id}`, 8, 600))) {
+    return problem("Too many sign-in attempts. Try again later.", 429);
+  }
+  const matches = await bcrypt.compare(password, employee?.passwordHash ?? dummyHash);
+  if (!matches || !employee?.passwordHash) return problem("Invalid employee ID or password", 401);
+  await endSession(req);
+  const token = randomBytes(32).toString("base64url");
+  await accessDb().execute(`
+    INSERT INTO AuthSession (digest, employeeId, version, expiresAt)
+    VALUES (?, ?, ?, TIMESTAMPADD(SECOND, ?, UTC_TIMESTAMP()))`,
+    [digest(token), employee.id, employee.version, sessionAge]);
+  return sessionResponse({ user: await toSessionUser(employee) }, token);
+}
+
+export async function endSession(req: Request) {
+  const token = sessionDigest(req);
+  if (token) await accessDb().execute("DELETE FROM AuthSession WHERE digest = ?", [token]);
+}
+
+export function sessionResponse(body: unknown, token = "") {
+  const response = NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
+  response.cookies.set(cookieName, token, {
+    httpOnly: true, secure, sameSite: "strict", path: "/", maxAge: token ? sessionAge : 0,
   });
+  return response;
+}
+
+export async function changePassword(req: Request, current: string, password: string) {
+  const account = await sessionAccount(req);
+  if (!account) return problem("Authentication required", 401);
+  if (!await takeLoginAttempt(`password:${account.id}`, 8, 600)) {
+    return problem("Too many attempts. Try again later.", 429);
+  }
+  const [[stored]] = await accessDb().execute<Account[]>(
+    "SELECT passwordHash FROM AuthAccount WHERE employeeId = ? AND version = ?", [account.id, account.version]);
+  if (!stored || !await bcrypt.compare(current, stored.passwordHash)) return problem("Current password is incorrect", 400);
+  if (current === password) return problem("Choose a different password", 400);
+  const [result] = await accessDb().execute<ResultSetHeader>(`
+    UPDATE AuthAccount SET passwordHash = ?, mustChangePassword = FALSE, version = version + 1
+    WHERE employeeId = ? AND version = ? AND enabled = TRUE`,
+    [await hashPassword(password), account.id, account.version]);
+  if (!result.affectedRows) return problem("Your account changed. Sign in again.", 409);
+  return sessionResponse({ ok: true });
 }
