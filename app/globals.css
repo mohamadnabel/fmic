@@ -41,34 +41,9 @@ button:disabled { opacity: .55; }
 .fmic-muted { color: var(--muted); font-size: .875rem; line-height: 1.5; }
 
 .fmic-login { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.fmic-login-brand {
-  position: relative;
-  overflow: hidden;
-  min-width: 0;
-  background: var(--navy);
-}
-.fmic-login-art {
-  --sign-x: 50%;
-  --sign-y: 36.1%;
-  position: absolute;
-  inset: 0;
-  container-type: size;
-}
-.fmic-login-building { object-fit: cover; object-position: var(--sign-x) var(--sign-y); }
-.fmic-login-art .fmic-login-logo {
-  position: absolute;
-  left: var(--sign-x);
-  top: var(--sign-y);
-  transform: translate(-50%, -50%);
-  width: max(36cqw, 24cqh);
-  mix-blend-mode: multiply;
-  padding: 0;
-  border-radius: 0;
-}
 .fmic-login-panel { display: grid; place-items: center; background: #fcfdfd; padding: clamp(1.5rem, 6vw, 5rem); }
 .fmic-login-content { width: min(100%, 28rem); }
 .fmic-login-icon, .fmic-profile-avatar { border-radius: 12px; color: #076d64; background: #dff2ef; width: 50px; height: 50px; display: grid; place-items: center; }
-.fmic-login-content h1 { font-weight: 750; letter-spacing: -.038em; font-size: clamp(1.7rem, 4vw, 2.2rem); margin: 1rem 0 .4rem; }
 .fmic-form { display: grid; gap: 1rem; margin-top: 1.45rem; }
 .fmic-form label { font-size: .875rem; font-weight: 650; display: block; }
 .fmic-form input:not([type=checkbox]), .fmic-form select, .fmic-input, .fmic-filter select {
@@ -150,7 +125,6 @@ button:disabled { opacity: .55; }
 }
 @media (max-width: 640px) {
   .fmic-login { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .fmic-login-brand { height: clamp(11rem, 52vw, 17rem); }
   .fmic-topbar .fmic-muted { font-size: .75rem; }
 }
 @media (prefers-reduced-motion: reduce) {

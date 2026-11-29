@@ -1,0 +1,30 @@
+.brand {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  background: var(--navy);
+}
+.art {
+  --sign-x: 50%;
+  --sign-y: 36.1%;
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+.building { object-fit: cover; object-position: var(--sign-x) var(--sign-y); }
+.art .logo {
+  position: absolute;
+  left: var(--sign-x);
+  top: var(--sign-y);
+  transform: translate(-50%, -50%);
+  width: max(36cqw, 24cqh);
+  mix-blend-mode: multiply;
+  padding: 0;
+  border-radius: 0;
+}
+
+.heading { font-weight: 750; letter-spacing: -.038em; font-size: clamp(1.7rem, 4vw, 2.2rem); margin: 1rem 0 .4rem; }
+
+@media (max-width: 640px) {
+  .brand { height: clamp(11rem, 52vw, 17rem); }
+}
