@@ -61,9 +61,6 @@ button:disabled { opacity: .55; }
   background: repeating-linear-gradient(135deg, transparent 0 45px, #fff1 46px, transparent 47px 70px);
   mask-image: linear-gradient(to top left, #000 0%, transparent 55%);
 }
-.fmic-brand { display: flex; align-items: center; gap: .7rem; font-weight: 750; letter-spacing: .05em; min-height: 42px; }
-.fmic-brand span { display: grid; place-items: center; background: #148479; border-radius: 10px; width: 40px; height: 40px; flex: 0 0 40px; color: white; }
-.fmic-brand small { font-weight: 500; font-size: .875rem; color: #b7ceda; letter-spacing: 0; }
 .fmic-login-brand h1 { font-size: clamp(2.5rem, 5.5vw, 5.7rem); letter-spacing: -.065em; line-height: .99; font-weight: 720; }
 .fmic-login-brand p { color: #d5e9ed; max-width: 25rem; margin-top: 1.2rem; }
 .fmic-brand-footer { display: flex; align-items: center; gap: .55rem; font-size: .875rem; }
@@ -99,7 +96,11 @@ button:disabled { opacity: .55; }
 .fmic-collapsed { grid-template-columns: 4.6rem minmax(0, 1fr); }
 .fmic-sidebar, .fmic-mobile-dialog { color: white; background: var(--navy); }
 .fmic-sidebar { position: sticky; top: 0; height: 100svh; overflow-y: auto; display: flex; flex-direction: column; gap: 2rem; padding: 1.1rem .95rem; }
-.fmic-sidebar .fmic-brand { padding: 0 .15rem; }
+.fmic-company-logo { display: block; height: auto; max-width: 100%; background: white; border-radius: 8px; padding: .38rem; object-fit: contain; }
+.fmic-login-logo { width: clamp(9rem, 18vw, 15rem); }
+.fmic-sidebar-logo { width: 11rem; flex-shrink: 0; }
+.fmic-topbar-logo { width: 6.5rem; border: 1px solid var(--line); flex-shrink: 0; }
+.fmic-collapsed .fmic-sidebar-logo { padding: .2rem; border-radius: 5px; }
 .fmic-nav-item { display: flex; width: 100%; align-items: center; gap: .75rem; min-height: 45px; margin-bottom: .22rem; padding: .55rem .65rem; color: #c7d9e4; font-size: .875rem; text-align: left; border-radius: 9px; white-space: nowrap; }
 .fmic-nav-item svg { flex-shrink: 0; }
 .fmic-nav-item:hover { background: #203c53; color: white; }
@@ -144,7 +145,7 @@ button:disabled { opacity: .55; }
 
 @media (max-width: 900px) {
   .fmic-workspace { grid-template-columns: minmax(0, 1fr); }
-  .fmic-sidebar { display: none; }
+  .fmic-sidebar, .fmic-topbar-logo { display: none; }
   .fmic-mobile-toggle { display: inline-flex; }
 }
 @media (max-width: 640px) {
@@ -157,3 +158,21 @@ button:disabled { opacity: .55; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+.fmic-picker { position: relative; min-width: 0; }
+.fmic-picker-options:not([hidden]) {
+  position: absolute;
+  z-index: 20;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  max-height: 14rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: 0 6px 20px #10253d22;
+}
+.fmic-picker-options li { padding: .65rem .8rem; cursor: pointer; font-size: .875rem; }
+.fmic-picker-options li:hover, .fmic-picker-options li[aria-selected=true] { background: #e2f3f0; color: #074d46; }

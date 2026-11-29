@@ -1,6 +1,7 @@
 "use client";
 
-import { Building2, Eye, EyeOff, Fingerprint, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff, Fingerprint, LockKeyhole } from "lucide-react";
+import CompanyLogo from "./CompanyLogo";
 import { useState, type FormEvent } from "react";
 import type { SessionUser } from "@/src/lib/access-policy";
 
@@ -73,7 +74,7 @@ export default function SignIn({ user, onLogin, onLogout, onPasswordChanged, not
 
   return <main className="fmic-login">
     <div className="fmic-login-brand">
-      <div className="fmic-brand"><span><Building2 size={21} /></span> FMIC <small>Workforce</small></div>
+      <CompanyLogo className="fmic-login-logo" />
       <div>
         <h1>Workforce<br />operations.</h1>
         <p>Employee records, custody, overtime and leave in one workspace.</p>

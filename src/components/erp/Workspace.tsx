@@ -1,7 +1,8 @@
 "use client";
 
-import { Building2, CalendarDays, Clock3, LayoutGrid, LogOut, Menu, PanelLeftClose,
+import { CalendarDays, Clock3, LayoutGrid, LogOut, Menu, PanelLeftClose,
   PanelLeftOpen, RefreshCw, Search, Settings, ShieldCheck, Users, Wallet, X } from "lucide-react";
+import CompanyLogo from "./CompanyLogo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { permissions, type SessionUser } from "@/src/lib/access-policy";
 import AccountsTab from "./AccountsTab";
@@ -236,7 +237,7 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
   return <div className={`fmic-workspace ${collapsed ? "fmic-collapsed" : ""}`}>
     <a className="fmic-skip" href="#workspace-title">Skip to content</a>
     <aside className="fmic-sidebar">
-      <div className="fmic-brand"><span><Building2 size={21} /></span>{!collapsed && <> FMIC <small>Workforce</small></>}</div>
+      <CompanyLogo className="fmic-sidebar-logo" />
       <nav aria-label="Workspace">{menu(collapsed)}</nav>
       <button className="fmic-nav-item mt-auto" title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
@@ -245,7 +246,7 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
     </aside>
     <dialog ref={mobileDialog} className="fmic-mobile-dialog" aria-label="Workspace navigation" onCancel={() => setMobileNav(false)}>
       <div className="flex items-center justify-between gap-4">
-        <div className="fmic-brand"><span><Building2 size={21} /></span> FMIC</div>
+        <CompanyLogo className="fmic-sidebar-logo" />
         <button className="fmic-icon-button" aria-label="Close navigation" onClick={() => setMobileNav(false)}><X size={20} /></button>
       </div>
       <nav className="mt-7" aria-label="Mobile workspace">{menu(false)}</nav>
@@ -254,6 +255,7 @@ function Dashboard({ user, initialSection, logout, onPasswordChanged, onExpired 
       <header className="fmic-topbar">
         <div className="flex min-w-0 items-center gap-3">
           <button className="fmic-icon-button fmic-mobile-toggle" aria-label="Open navigation" aria-expanded={mobileNav} onClick={() => setMobileNav(true)}><Menu size={21} /></button>
+          <CompanyLogo className="fmic-topbar-logo" />
           <div><p className="fmic-muted">Workforce / {roleTitles[user.role]}</p>
             <h1 id="workspace-title" tabIndex={-1}>{title}</h1></div>
         </div>

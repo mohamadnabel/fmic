@@ -15,6 +15,8 @@ import {
 } from "./types";
 
 import EmployeeProfile from "./EmployeeProfile";
+import EmployeePicker from "./EmployeePicker";
+import { departments, employeeOptions, jobTitles, nationalities } from "./employee-options";
 
 interface EmployeesTabProps {
     canManage: boolean;
@@ -42,6 +44,11 @@ export default function EmployeesTab({
 }: EmployeesTabProps) {
     const [profile, setProfile] = useState<EmployeeItem | null>(null);
     const [search, setSearch] = useState("");
+    const options = useMemo(() => ({
+        nationality: employeeOptions(nationalities, employees.map(employee => employee.nationality)),
+        department: employeeOptions(departments, employees.map(employee => employee.department)),
+        jobTitle: employeeOptions(jobTitles, employees.map(employee => employee.jobTitle)),
+    }), [employees]);
 
     // Edit employee state
     const [editingEmployee, setEditingEmployee] = useState<EmployeeItem | null>(
@@ -229,13 +236,7 @@ export default function EmployeesTab({
                                         onChange={(e) => setEditEmail(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Nationality">
-                                    <input
-                                        className={inputClass}
-                                        value={editNationality}
-                                        onChange={(e) => setEditNationality(e.target.value)}
-                                    />
-                                </Field>
+                                <EmployeePicker label="Nationality" value={editNationality} onChange={setEditNationality} options={options.nationality} />
                                 <Field label="Iqama / National ID">
                                     <input
                                         className={inputClass}
@@ -243,20 +244,8 @@ export default function EmployeesTab({
                                         onChange={(e) => setEditIdNumber(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Job title">
-                                    <input
-                                        className={inputClass}
-                                        value={editJobTitle}
-                                        onChange={(e) => setEditJobTitle(e.target.value)}
-                                    />
-                                </Field>
-                                <Field label="Department">
-                                    <input
-                                        className={inputClass}
-                                        value={editDepartment}
-                                        onChange={(e) => setEditDepartment(e.target.value)}
-                                    />
-                                </Field>
+                                <EmployeePicker label="Job title" value={editJobTitle} onChange={setEditJobTitle} options={options.jobTitle} />
+                                <EmployeePicker label="Department" value={editDepartment} onChange={setEditDepartment} options={options.department} />
                                 <Field label="IBAN">
                                     <input
                                         className={inputClass}
@@ -376,13 +365,7 @@ export default function EmployeesTab({
                                         onChange={(e) => setEmpEmail(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Nationality">
-                                    <input
-                                        className={inputClass}
-                                        value={empNationality}
-                                        onChange={(e) => setEmpNationality(e.target.value)}
-                                    />
-                                </Field>
+                                <EmployeePicker label="Nationality" value={empNationality} onChange={setEmpNationality} options={options.nationality} />
                                 <Field label="Iqama / National ID">
                                     <input
                                         className={inputClass}
@@ -390,20 +373,8 @@ export default function EmployeesTab({
                                         onChange={(e) => setEmpIdNumber(e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Job title">
-                                    <input
-                                        className={inputClass}
-                                        value={empJobTitle}
-                                        onChange={(e) => setEmpJobTitle(e.target.value)}
-                                    />
-                                </Field>
-                                <Field label="Department">
-                                    <input
-                                        className={inputClass}
-                                        value={empDepartment}
-                                        onChange={(e) => setEmpDepartment(e.target.value)}
-                                    />
-                                </Field>
+                                <EmployeePicker label="Job title" value={empJobTitle} onChange={setEmpJobTitle} options={options.jobTitle} />
+                                <EmployeePicker label="Department" value={empDepartment} onChange={setEmpDepartment} options={options.department} />
                                 <Field label="IBAN">
                                     <input
                                         className={inputClass}
