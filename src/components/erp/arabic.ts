@@ -592,6 +592,7 @@ const arabic: Record<string, string> = {
   "Select the location on the map. The circle shows the authorized GPS area.": "اختر الموقع على الخريطة. توضح الدائرة النطاق الجغرافي المسموح به.",
   "Loading locations": "جارٍ تحميل مواقع العمل",
   "Add a work location and assign employees to enable attendance.": "أضف موقع عمل وعيّن الموظفين لتفعيل تسجيل الحضور.",
+  "Google Maps is unavailable. Showing OpenStreetMap.": "خرائط Google غير متاحة. يتم عرض خريطة OpenStreetMap.",
   "Attendance map": "خريطة الحضور",
   "Work location map": "خريطة مواقع العمل",
   "Loading map…": "جارٍ تحميل الخريطة…",

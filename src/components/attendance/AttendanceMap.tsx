@@ -3,12 +3,30 @@
 import { useEffect, useRef, useState } from "react";
 import type { Map as LeafletMap, LayerGroup } from "leaflet";
 import { useTranslation } from "../erp/Language";
+import GoogleAttendanceMap from "./GoogleAttendanceMap";
 
 export type MapPoint = { latitude:number; longitude:number; label:string; radius?:number; event?:boolean };
 
-export default function AttendanceMap({ points, onPick }: {
-  points: MapPoint[]; onPick?: (latitude:number,longitude:number)=>void;
-}) {
+type MapProps = { points: MapPoint[]; onPick?: (latitude: number, longitude: number) => void };
+
+export default function AttendanceMap(props: MapProps) {
+  const t = useTranslation();
+  const [unavailable, setUnavailable] = useState(false);
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim();
+
+  if (apiKey && !unavailable) {
+    return <GoogleAttendanceMap {...props} apiKey={apiKey} onUnavailable={() => setUnavailable(true)} />;
+  }
+
+  return <div>
+    {unavailable && <p role="status" className="fmic-muted mb-2">
+      {t("Google Maps is unavailable. Showing OpenStreetMap.")}
+    </p>}
+    <OpenStreetMap {...props} />
+  </div>;
+}
+
+function OpenStreetMap({ points, onPick }: MapProps) {
   const container = useRef<HTMLDivElement>(null);
   const instance = useRef<{map:LeafletMap; layer:LayerGroup} | null>(null);
   const pick = useRef(onPick);
